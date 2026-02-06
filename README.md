@@ -57,6 +57,42 @@ ReadBetter supports dyslexic learners by breaking reading into small, manageable
 - Light and dark modes  
 - Customizable colors for visual comfort  
 
+📁 Project Structure
+
+```
+Readbetter.swiftpm/
+├── App/                    # App entry & root view
+│   ├── MyApp.swift
+│   └── ContentView.swift
+├── Views/                  # All screen views
+│   ├── HomeView.swift
+│   ├── OnboardingView.swift
+│   ├── WordReadingView.swift
+│   ├── StoryViews.swift
+│   ├── ScannerView.swift
+│   ├── ProgressView.swift
+│   └── SettingsView.swift
+├── Models/                 # Data models & content
+│   ├── Models.swift
+│   ├── StoryData.swift
+│   └── WordData.swift
+├── Services/               # Business logic & APIs
+│   ├── SpeechService.swift
+│   ├── SpeechRecognitionService.swift
+│   ├── PhoneticMatcher.swift
+│   └── SyllableService.swift
+├── Components/             # Reusable UI components
+│   └── Components.swift
+├── Theme/                  # Theming & appearance
+│   ├── Theme.swift
+│   └── ThemeManager.swift
+├── Utilities/              # Helpers & extensions
+│   └── Accessibility.swift
+├── Assets.xcassets/        # Images & colors
+├── Resources/              # Fonts (OpenDyslexic)
+└── AppInfo.plist
+```
+
 🧠 Technology and Design
 
 ReadBetter is built using modern Apple technologies with a strong focus on safety, performance, and accessibility.
