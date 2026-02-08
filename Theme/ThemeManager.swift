@@ -352,18 +352,18 @@ struct CandyDecorations: View {
                             colors: [Color(hex: "FF69B4"), Color(hex: "FF1493")],
                             center: .center,
                             startRadius: 0,
-                            endRadius: 30
+                            endRadius: DeviceLayout.scaled(30)
                         )
                     )
-                    .frame(width: 50, height: 50)
-                    .position(x: geometry.size.width - 45, y: 80)
+                    .frame(width: DeviceLayout.scaled(50), height: DeviceLayout.scaled(50))
+                    .position(x: geometry.size.width - DeviceLayout.scaled(45), y: DeviceLayout.scaled(80))
                     .opacity(0.6)
                 
                 // Cupcake
                 Image(systemName: "birthday.cake.fill")
                     .font(AppTheme.Typography.font(size: 40, weight: .regular))
                     .foregroundColor(Color(hex: "FFB6C1").opacity(0.5))
-                    .position(x: 45, y: geometry.size.height - 100)
+                    .position(x: DeviceLayout.scaled(45), y: geometry.size.height - DeviceLayout.scaled(100))
             }
         }
         .onAppear {
@@ -383,9 +383,9 @@ struct RainbowDecorations: View {
             ZStack {
                 // Rainbow arc at top
                 RainbowArc()
-                    .stroke(lineWidth: 8)
-                    .frame(width: 200, height: 100)
-                    .position(x: geometry.size.width - 100, y: 60)
+                    .stroke(lineWidth: DeviceLayout.scaled(8))
+                    .frame(width: DeviceLayout.scaled(200), height: DeviceLayout.scaled(100))
+                    .position(x: geometry.size.width - DeviceLayout.scaled(100), y: DeviceLayout.scaled(60))
                     .opacity(0.4)
                 
                 // Sparkles everywhere
@@ -405,13 +405,13 @@ struct RainbowDecorations: View {
                 Image(systemName: "sun.max.fill")
                     .font(AppTheme.Typography.font(size: 50, weight: .regular))
                     .foregroundColor(Color(hex: "FFD93D").opacity(0.5))
-                    .position(x: 50, y: 70)
+                    .position(x: DeviceLayout.scaled(50), y: DeviceLayout.scaled(70))
                 
                 // Cloud
                 Image(systemName: "cloud.fill")
                     .font(AppTheme.Typography.font(size: 35, weight: .regular))
                     .foregroundColor(Color.white.opacity(0.7))
-                    .position(x: geometry.size.width - 60, y: geometry.size.height - 120)
+                    .position(x: geometry.size.width - DeviceLayout.scaled(60), y: geometry.size.height - DeviceLayout.scaled(120))
             }
         }
         .onAppear {
@@ -434,13 +434,14 @@ struct RainbowArc: Shape {
 
 extension RainbowArc {
     func stroke(lineWidth: CGFloat) -> some View {
-        ZStack {
+        let offset: CGFloat = DeviceLayout.scaled(8)
+        return ZStack {
             self.stroke(Color(hex: "FF6B6B"), lineWidth: lineWidth).offset(y: 0)
-            self.stroke(Color(hex: "FFA94D"), lineWidth: lineWidth).offset(y: 8)
-            self.stroke(Color(hex: "FFE66D"), lineWidth: lineWidth).offset(y: 16)
-            self.stroke(Color(hex: "69DB7C"), lineWidth: lineWidth).offset(y: 24)
-            self.stroke(Color(hex: "74C0FC"), lineWidth: lineWidth).offset(y: 32)
-            self.stroke(Color(hex: "DA77F2"), lineWidth: lineWidth).offset(y: 40)
+            self.stroke(Color(hex: "FFA94D"), lineWidth: lineWidth).offset(y: offset)
+            self.stroke(Color(hex: "FFE66D"), lineWidth: lineWidth).offset(y: offset * 2)
+            self.stroke(Color(hex: "69DB7C"), lineWidth: lineWidth).offset(y: offset * 3)
+            self.stroke(Color(hex: "74C0FC"), lineWidth: lineWidth).offset(y: offset * 4)
+            self.stroke(Color(hex: "DA77F2"), lineWidth: lineWidth).offset(y: offset * 5)
         }
     }
 }
@@ -468,26 +469,26 @@ struct JungleDecorations: View {
                 Image(systemName: "pawprint.fill")
                     .font(AppTheme.Typography.font(size: 40, weight: .regular))
                     .foregroundColor(Color(hex: "FF8C00").opacity(0.4))
-                    .position(x: geometry.size.width - 50, y: 100)
+                    .position(x: geometry.size.width - DeviceLayout.scaled(50), y: DeviceLayout.scaled(100))
                 
                 // Monkey
                 Image(systemName: "hare.fill")
                     .font(AppTheme.Typography.font(size: 30, weight: .regular))
                     .foregroundColor(Color(hex: "8B4513").opacity(0.4))
-                    .position(x: 40, y: geometry.size.height - 150)
+                    .position(x: DeviceLayout.scaled(40), y: geometry.size.height - DeviceLayout.scaled(150))
                 
                 // Parrot/Bird
                 Image(systemName: "bird.fill")
                     .font(AppTheme.Typography.font(size: 28, weight: .regular))
                     .foregroundColor(Color(hex: "FF6347").opacity(0.5))
-                    .position(x: geometry.size.width - 70, y: geometry.size.height - 200)
+                    .position(x: geometry.size.width - DeviceLayout.scaled(70), y: geometry.size.height - DeviceLayout.scaled(200))
                 
                 // Banana
                 Image(systemName: "moon.fill")
                     .font(AppTheme.Typography.font(size: 25, weight: .regular))
                     .foregroundColor(Color(hex: "FFD700").opacity(0.5))
                     .rotationEffect(.degrees(-30))
-                    .position(x: 60, y: 90)
+                    .position(x: DeviceLayout.scaled(60), y: DeviceLayout.scaled(90))
             }
         }
         .onAppear {
@@ -585,10 +586,10 @@ struct ThemePreviewCard: View {
     
     var body: some View {
         Button(action: action) {
-            VStack(spacing: 12) {
+            VStack(spacing: DeviceLayout.scaled(12)) {
                 // Preview
                 ZStack {
-                    RoundedRectangle(cornerRadius: 12)
+                    RoundedRectangle(cornerRadius: DeviceLayout.scaled(12))
                         .fill(
                             LinearGradient(
                                 colors: previewColors.backgroundGradient,
@@ -603,23 +604,23 @@ struct ThemePreviewCard: View {
                         .foregroundColor(previewColors.accent)
                     
                     // Syllable color dots
-                    HStack(spacing: 4) {
+                    HStack(spacing: DeviceLayout.scaled(4)) {
                         ForEach(0..<3, id: \.self) { index in
                             Circle()
                                 .fill(previewColors.syllableColors[index])
-                                .frame(width: 8, height: 8)
+                                .frame(width: DeviceLayout.scaled(8), height: DeviceLayout.scaled(8))
                         }
                     }
-                    .position(x: 50, y: 85)
+                    .position(x: DeviceLayout.scaled(50), y: DeviceLayout.scaled(85))
                 }
-                .frame(height: 100)
+                .frame(height: DeviceLayout.scaled(100))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 12)
+                    RoundedRectangle(cornerRadius: DeviceLayout.scaled(12))
                         .stroke(isSelected ? previewColors.primary : Color.clear, lineWidth: 3)
                 )
                 
                 // Label
-                VStack(spacing: 4) {
+                VStack(spacing: DeviceLayout.scaled(4)) {
                     Text(theme.rawValue)
                         .font(AppTheme.Typography.font(size: 14, weight: .semibold))
                         .foregroundColor(themeManager.colors.textPrimary)

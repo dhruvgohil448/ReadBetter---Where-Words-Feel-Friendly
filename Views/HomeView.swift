@@ -2,13 +2,12 @@ import SwiftUI
 
 // MARK: - Home View
 struct HomeView: View {
+    @Binding var selectedTab: ContentView.Tab
+    var onNavigateToScreen: ((ContentView.Tab, Word?) -> Void)? = nil
+    
     @StateObject private var progress = UserProgress.shared
     @ObservedObject private var themeManager = ThemeManager.shared
     
-    @State private var showWordPractice = false
-    @State private var showStories = false
-    @State private var showScanner = false
-    @State private var showProgress = false
     @State private var showSettings = false
     @State private var animateCards = false
     
@@ -17,42 +16,23 @@ struct HomeView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                // Themed background with decorations
                 ThemedBackground(showDecorations: true)
+                    .ignoresSafeArea()
                 
                 ScrollView {
                     VStack(spacing: AppTheme.Spacing.lg) {
-                        // Welcome header
                         welcomeHeader
-                        
-                        // Stats row
                         statsRow
-                        
-                        // Word of the day
                         wordOfTheDayCard
-                        
-                        // Main features
                         featuresSection
-                        
-                        // Quick tips
                         tipsSection
                     }
-                    .padding(.horizontal, AppTheme.Spacing.lg)
+                    .padding(.horizontal, AppTheme.Spacing.md)
                     .padding(.bottom, AppTheme.Spacing.xxl)
                 }
+                .scrollContentBackground(.hidden)
             }
-            .navigationDestination(isPresented: $showWordPractice) {
-                WordReadingView()
-            }
-            .navigationDestination(isPresented: $showStories) {
-                StoryListView()
-            }
-            .navigationDestination(isPresented: $showScanner) {
-                ScannerView()
-            }
-            .navigationDestination(isPresented: $showProgress) {
-                ProgressView()
-            }
+            .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(isPresented: $showSettings) {
                 SettingsView()
             }
@@ -85,7 +65,18 @@ struct HomeView: View {
             
             // Row 2: Buttons
             HStack {
-                StreakIndicator(streak: progress.currentStreak)
+                Button(action: {
+                    AppTheme.Haptics.light()
+                    if let onNavigate = onNavigateToScreen {
+                        onNavigate(.progress, nil)
+                    } else {
+                        selectedTab = .progress
+                    }
+                }) {
+                    StreakIndicator(streak: progress.currentStreak)
+                }
+                .buttonStyle(PlainButtonStyle())
+                .accessibilityLabel("View progress")
                 
                 Spacer()
                 
@@ -111,26 +102,37 @@ struct HomeView: View {
     
     // MARK: - Stats Row
     private var statsRow: some View {
-        HStack(spacing: AppTheme.Spacing.md) {
+        let navigateToProgress = {
+            AppTheme.Haptics.light()
+            if let onNavigate = onNavigateToScreen {
+                onNavigate(.progress, nil)
+            } else {
+                selectedTab = .progress
+            }
+        }
+        return HStack(spacing: AppTheme.Spacing.md) {
             MiniStatCard(
                 value: "\(progress.totalPoints)",
                 label: "Points",
                 icon: "star.fill",
-                color: AppTheme.Colors.gold
+                color: AppTheme.Colors.gold,
+                action: navigateToProgress
             )
             
             MiniStatCard(
                 value: "\(progress.wordsRead)",
                 label: "Words",
                 icon: "text.word.spacing",
-                color: AppTheme.Colors.primary
+                color: AppTheme.Colors.primary,
+                action: navigateToProgress
             )
             
             MiniStatCard(
                 value: "\(progress.unlockedBadges.count)",
                 label: "Badges",
                 icon: "medal.fill",
-                color: AppTheme.Colors.accent
+                color: AppTheme.Colors.accent,
+                action: navigateToProgress
             )
         }
     }
@@ -171,6 +173,15 @@ struct HomeView: View {
                         }
                     }
                 }
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    AppTheme.Haptics.medium()
+                    if let onNavigate = onNavigateToScreen {
+                        onNavigate(.practice, word)
+                    } else {
+                        selectedTab = .practice
+                    }
+                }
                 
                 Spacer()
                 
@@ -186,7 +197,11 @@ struct HomeView: View {
             
             Button(action: {
                 AppTheme.Haptics.medium()
-                showWordPractice = true
+                if let onNavigate = onNavigateToScreen {
+                    onNavigate(.practice, word)
+                } else {
+                    selectedTab = .practice
+                }
             }) {
                 Text("Practice Now")
                     .frame(maxWidth: .infinity)
@@ -227,7 +242,11 @@ struct HomeView: View {
                 subtitle: "Learn words with syllables",
                 color: AppTheme.Colors.primary
             ) {
-                showWordPractice = true
+                if let onNavigate = onNavigateToScreen {
+                    onNavigate(.practice, nil)
+                } else {
+                    selectedTab = .practice
+                }
             }
             .opacity(animateCards ? 1 : 0)
             .offset(y: animateCards ? 0 : 20)
@@ -238,7 +257,11 @@ struct HomeView: View {
                 subtitle: "Read interactive stories",
                 color: AppTheme.Colors.accent
             ) {
-                showStories = true
+                if let onNavigate = onNavigateToScreen {
+                    onNavigate(.stories, nil)
+                } else {
+                    selectedTab = .stories
+                }
             }
             .opacity(animateCards ? 1 : 0)
             .offset(y: animateCards ? 0 : 20)
@@ -249,7 +272,11 @@ struct HomeView: View {
                 subtitle: "Practice words from books",
                 color: AppTheme.Colors.success
             ) {
-                showScanner = true
+                if let onNavigate = onNavigateToScreen {
+                    onNavigate(.scan, nil)
+                } else {
+                    selectedTab = .scan
+                }
             }
             .opacity(animateCards ? 1 : 0)
             .offset(y: animateCards ? 0 : 20)
@@ -260,7 +287,11 @@ struct HomeView: View {
                 subtitle: "View badges and stats",
                 color: AppTheme.Colors.warning
             ) {
-                showProgress = true
+                if let onNavigate = onNavigateToScreen {
+                    onNavigate(.progress, nil)
+                } else {
+                    selectedTab = .progress
+                }
             }
             .opacity(animateCards ? 1 : 0)
             .offset(y: animateCards ? 0 : 20)
@@ -309,11 +340,12 @@ struct MiniStatCard: View {
     let label: String
     let icon: String
     let color: Color
+    var action: (() -> Void)? = nil
     
     @ObservedObject var themeManager = ThemeManager.shared
     
     var body: some View {
-        VStack(spacing: AppTheme.Spacing.xs) {
+        let content = VStack(spacing: AppTheme.Spacing.xs) {
             Image(systemName: icon)
                 .font(AppTheme.Typography.font(size: 16, weight: .regular))
                 .foregroundColor(color)
@@ -340,6 +372,15 @@ struct MiniStatCard: View {
             x: AppTheme.Shadows.small.x,
             y: AppTheme.Shadows.small.y
         )
+        
+        if let action = action {
+            Button(action: action) {
+                content
+            }
+            .buttonStyle(PlainButtonStyle())
+        } else {
+            content
+        }
     }
 }
 
@@ -369,5 +410,5 @@ struct TipRow: View {
 
 // MARK: - Preview
 #Preview {
-    HomeView()
+    HomeView(selectedTab: .constant(.home))
 }

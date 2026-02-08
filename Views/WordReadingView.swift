@@ -2,10 +2,18 @@ import SwiftUI
 
 // MARK: - Word Reading View
 struct WordReadingView: View {
+    private static let wordsPerSession = 5
+    
+    var showBackButton: Bool = false
+    var onBack: (() -> Void)? = nil
+    var initialWord: Word? = nil
+    
     @StateObject private var session = ReadingSession()
     @StateObject private var progress = UserProgress.shared
     @ObservedObject private var speechService = SpeechService.shared
     @ObservedObject private var speechRecognition = SpeechRecognitionService.shared
+    @ObservedObject private var layoutMetrics = LayoutMetrics.shared
+    @ObservedObject private var dyslexiaManager = DyslexiaManager.shared
     
     @State private var words: [Word] = []
     @State private var showSyllables = false
@@ -23,34 +31,85 @@ struct WordReadingView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     
+    /// Use ScrollView when: iPhone landscape, or dyslexia mode (wider fonts can overflow)
+    private var useScrollView: Bool {
+        let isIPhoneLandscape = !DeviceLayout.isPad && layoutMetrics.isLandscape
+        return isIPhoneLandscape || dyslexiaManager.isEnabled
+    }
+    
     var body: some View {
         ZStack {
-            // Background
-            AppTheme.Colors.background
-                .ignoresSafeArea()
+            if !showBackButton {
+                ThemedBackground(showDecorations: true)
+                    .ignoresSafeArea()
+            }
             
             if let currentWord = session.currentWord {
-                VStack(spacing: 0) {
+                let mainContent = VStack(spacing: 0) {
                     // Header
                     headerView
                     
-                    Spacer()
+                    if useScrollView {
+                        Spacer(minLength: AppTheme.Spacing.md)
+                    } else {
+                        Spacer()
+                    }
                     
                     // Main Word Display
                     wordDisplaySection(word: currentWord)
+                        .frame(maxWidth: .infinity)
                     
-                    Spacer()
+                    if useScrollView {
+                        Spacer(minLength: AppTheme.Spacing.md)
+                    } else {
+                        Spacer()
+                    }
                     
                     // Action Buttons
                     actionButtonsSection(word: currentWord)
+                        .frame(maxWidth: .infinity)
                     
                     Spacer()
                         .frame(height: AppTheme.Spacing.xxl)
                 }
+                .frame(maxWidth: .infinity, alignment: .center)
+                
+                Group {
+                    if useScrollView {
+                        ScrollView(.vertical, showsIndicators: false) {
+                            mainContent
+                                .padding(.vertical, AppTheme.Spacing.md)
+                        }
+                    } else {
+                        mainContent
+                    }
+                }
             } else if showCompletionView {
-                completionView
+                let content = VStack(spacing: 0) {
+                    headerView
+                    if useScrollView {
+                        ScrollView(.vertical, showsIndicators: false) {
+                            completionView
+                                .padding(.vertical, AppTheme.Spacing.md)
+                        }
+                    } else {
+                        completionView
+                    }
+                }
+                content
             } else {
-                difficultySelectionView
+                let content = VStack(spacing: 0) {
+                    headerView
+                    if useScrollView {
+                        ScrollView(.vertical, showsIndicators: false) {
+                            difficultySelectionView
+                                .padding(.vertical, AppTheme.Spacing.md)
+                        }
+                    } else {
+                        difficultySelectionView
+                    }
+                }
+                content
             }
             
             // Points Animation
@@ -67,7 +126,7 @@ struct WordReadingView: View {
         .animation(reduceMotion ? nil : AppTheme.Animation.standard, value: showSyllables)
         .animation(reduceMotion ? nil : AppTheme.Animation.standard, value: session.currentWord?.id)
         .animation(reduceMotion ? nil : AppTheme.Animation.standard, value: pronunciationResult != nil)
-        .navigationBarBackButtonHidden(true)
+        .toolbar(.hidden, for: .navigationBar)
         .alert("Tap the word first", isPresented: $showTapWordAlert) {
             Button("OK", role: .cancel) { }
         } message: {
@@ -83,23 +142,34 @@ struct WordReadingView: View {
         } message: {
             Text(speechRecognition.errorMessage ?? "Couldn't hear you. Try again.")
         }
+        .onAppear {
+            if let word = initialWord, session.currentWord == nil, words.isEmpty {
+                startPracticeWithWord(word)
+            }
+        }
     }
     
-    // MARK: - Header View
+    // MARK: - Header View (back button only when pushed from home, not from tab bar)
     private var headerView: some View {
         HStack {
-            Button(action: {
-                AppTheme.Haptics.light()
-                if session.currentWord != nil {
-                    session.reset()
-                    words = []
-                } else {
-                    dismiss()
+            // Show back button only when pushed from home (showBackButton or onBack)
+            if showBackButton || onBack != nil {
+                GlassBackButton {
+                    if session.currentWord != nil {
+                        session.reset()
+                        words = []
+                    } else if showCompletionView {
+                        showCompletionView = false
+                        session.reset()
+                        words = []
+                    } else if let onBack = onBack {
+                        onBack()
+                    } else {
+                        dismiss()
+                    }
                 }
-            }) {
-                Image(systemName: "chevron.left")
-                    .font(AppTheme.Typography.font(size: 20, weight: .semibold))
-                    .foregroundColor(AppTheme.Colors.textPrimary)
+            } else {
+                Color.clear.frame(width: DeviceLayout.scaled(44), height: DeviceLayout.scaled(44))
             }
             
             Spacer()
@@ -113,8 +183,8 @@ struct WordReadingView: View {
                     
                     ProgressRing(
                         progress: Double(session.wordsCompleted.count) / Double(max(words.count, 1)),
-                        lineWidth: 4,
-                        size: 32,
+                        lineWidth: DeviceLayout.scaled(4),
+                        size: DeviceLayout.scaled(32),
                         foregroundColor: AppTheme.Colors.primary
                     )
                 }
@@ -127,7 +197,7 @@ struct WordReadingView: View {
                 PointsBadge(points: session.sessionPoints)
             }
         }
-        .padding(.horizontal, AppTheme.Spacing.lg)
+        .padding(.horizontal, AppTheme.Spacing.md)
         .padding(.top, AppTheme.Spacing.md)
     }
     
@@ -158,6 +228,8 @@ struct WordReadingView: View {
             // Difficulty badge
             DifficultyBadge(level: difficultyLevel(for: word.difficulty))
         }
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, AppTheme.Spacing.md)
     }
     
     private var instructionText: String {
@@ -194,7 +266,6 @@ struct WordReadingView: View {
             RoundedRectangle(cornerRadius: AppTheme.CornerRadius.medium)
                 .fill(AppTheme.Colors.cardBackground.opacity(0.9))
         )
-        .padding(.horizontal, AppTheme.Spacing.lg)
     }
     
     private var recordingIndicatorView: some View {
@@ -251,7 +322,7 @@ struct WordReadingView: View {
     
     // MARK: - Syllables View
     private func syllablesView(word: Word) -> some View {
-        HStack(spacing: AppTheme.Spacing.md) {
+        let syllableContent = HStack(spacing: AppTheme.Spacing.md) {
             ForEach(Array(word.syllables.enumerated()), id: \.offset) { index, syllable in
                 SyllableChip(
                     syllable: syllable,
@@ -272,7 +343,18 @@ struct WordReadingView: View {
                 .transition(.scale.combined(with: .opacity))
             }
         }
-        .padding(.horizontal, AppTheme.Spacing.lg)
+        
+        return Group {
+            if dyslexiaManager.isEnabled {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    syllableContent
+                        .padding(.horizontal, AppTheme.Spacing.sm)
+                }
+            } else {
+                syllableContent
+                    .frame(maxWidth: .infinity)
+            }
+        }
     }
     
     // MARK: - Action Buttons Section
@@ -282,12 +364,14 @@ struct WordReadingView: View {
     
     // MARK: - Idle Action Buttons
     private func idleActionButtons(word: Word) -> some View {
-        Group {
-            // Main action row
-            HStack(spacing: AppTheme.Spacing.lg) {
+        let spacing: CGFloat = dyslexiaManager.isEnabled && !DeviceLayout.isPad ? AppTheme.Spacing.md : AppTheme.Spacing.lg
+        let buttonSize: CGFloat = dyslexiaManager.isEnabled && !DeviceLayout.isPad ? 24 : 28
+        let useCompactRow = dyslexiaManager.isEnabled && !DeviceLayout.isPad
+        
+        let actionRow = HStack(spacing: spacing) {
                 IconButton(
                     icon: "speaker.wave.2.fill",
-                    size: 28,
+                    size: buttonSize,
                     backgroundColor: AppTheme.Colors.primary
                 ) {
                     speechService.speak(word.text, rate: 0.4)
@@ -296,7 +380,7 @@ struct WordReadingView: View {
                 
                 IconButton(
                     icon: speechRecognition.isRecording ? "stop.fill" : "mic.fill",
-                    size: 28,
+                    size: buttonSize,
                     backgroundColor: AppTheme.Colors.accent
                 ) {
                     handleRecordTap(word: word)
@@ -306,13 +390,15 @@ struct WordReadingView: View {
                 Button(action: { nextWord() }) {
                     HStack(spacing: AppTheme.Spacing.sm) {
                         Image(systemName: "arrow.right")
-                            .font(AppTheme.Typography.font(size: 20, weight: .semibold))
+                            .font(AppTheme.Typography.font(size: dyslexiaManager.isEnabled && !DeviceLayout.isPad ? 16 : 20, weight: .semibold))
                         Text("Next")
-                            .font(AppTheme.Typography.body())
+                            .font(AppTheme.Typography.caption(dyslexiaManager.isEnabled && !DeviceLayout.isPad ? 12 : 14))
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
                     }
                     .foregroundColor(pronunciationResult?.isAccepted == true ? .white : .white.opacity(0.6))
-                    .padding(.horizontal, AppTheme.Spacing.lg)
-                    .padding(.vertical, AppTheme.Spacing.md)
+                    .padding(.horizontal, dyslexiaManager.isEnabled && !DeviceLayout.isPad ? AppTheme.Spacing.md : AppTheme.Spacing.lg)
+                    .padding(.vertical, dyslexiaManager.isEnabled && !DeviceLayout.isPad ? AppTheme.Spacing.sm : AppTheme.Spacing.md)
                     .background(
                         RoundedRectangle(cornerRadius: AppTheme.CornerRadius.medium)
                             .fill(AppTheme.Colors.accent)
@@ -324,39 +410,41 @@ struct WordReadingView: View {
                 
                 IconButton(
                     icon: "tortoise.fill",
-                    size: 28,
+                    size: buttonSize,
                     backgroundColor: AppTheme.Colors.primaryDark
                 ) {
                     speakSlowly(word: word)
                 }
                 .accessibilityLabel("Hear slow pronunciation")
             }
+        
+        return Group {
+            // Main action row - use ScrollView when compact to prevent overflow
+            if useCompactRow {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    actionRow
+                        .padding(.horizontal, AppTheme.Spacing.sm)
+                }
+            } else {
+                actionRow
+                    .frame(maxWidth: .infinity)
+            }
             
             // Secondary actions
-            HStack(spacing: AppTheme.Spacing.lg) {
-                if showSyllables {
-                    Button(action: {
-                        AppTheme.Haptics.light()
-                        withAnimation(reduceMotion ? nil : AppTheme.Animation.standard) {
-                            showSyllables = false
-                        }
-                    }) {
-                        Text("Hide Syllables")
-                            .font(AppTheme.Typography.caption())
-                            .foregroundColor(AppTheme.Colors.textSecondary)
-                    }
-                }
-                
+            if showSyllables {
                 Button(action: {
                     AppTheme.Haptics.light()
-                    skipWord()
+                    withAnimation(reduceMotion ? nil : AppTheme.Animation.standard) {
+                        showSyllables = false
+                    }
                 }) {
-                    Text("Skip Word")
+                    Text("Hide Syllables")
                         .font(AppTheme.Typography.caption())
-                        .foregroundColor(AppTheme.Colors.textMuted)
+                        .foregroundColor(AppTheme.Colors.textSecondary)
                 }
             }
         }
+        .padding(.horizontal, AppTheme.Spacing.md)
     }
     
     // MARK: - Difficulty Selection View
@@ -403,20 +491,10 @@ struct WordReadingView: View {
                     color: AppTheme.Colors.accent
                 )
             }
-            .padding(.horizontal, AppTheme.Spacing.lg)
             
             Spacer()
-            
-            // Back button
-            Button(action: {
-                dismiss()
-            }) {
-                Text("Go Back")
-                    .font(AppTheme.Typography.body())
-                    .foregroundColor(AppTheme.Colors.textSecondary)
-            }
-            .padding(.bottom, AppTheme.Spacing.xl)
         }
+        .padding(.horizontal, AppTheme.Spacing.md)
     }
     
     // MARK: - Difficulty Card
@@ -430,7 +508,7 @@ struct WordReadingView: View {
                 ZStack {
                     Circle()
                         .fill(color.opacity(0.2))
-                        .frame(width: 56, height: 56)
+                        .frame(width: DeviceLayout.scaled(56), height: DeviceLayout.scaled(56))
                     
                     Image(systemName: icon)
                         .font(AppTheme.Typography.font(size: 24, weight: .semibold))
@@ -511,9 +589,10 @@ struct WordReadingView: View {
                         .foregroundColor(AppTheme.Colors.textSecondary)
                 }
             }
-            .padding(.horizontal, AppTheme.Spacing.xl)
+            .padding(.horizontal, AppTheme.Spacing.md)
             .padding(.bottom, AppTheme.Spacing.xl)
         }
+        .padding(.horizontal, AppTheme.Spacing.md)
     }
     
     // MARK: - Stat Item
@@ -537,13 +616,22 @@ struct WordReadingView: View {
     // MARK: - Helper Methods
     private func startPractice(difficulty: Word.Difficulty) {
         session.reset()
-        words = WordData.randomWords(count: 5, difficulty: difficulty)
+        words = WordData.randomWords(count: Self.wordsPerSession, difficulty: difficulty)
         pronunciationResult = nil
         if let firstWord = words.first {
             session.startWord(firstWord)
             animateWord = false
             showSyllables = false
         }
+    }
+    
+    private func startPracticeWithWord(_ word: Word) {
+        session.reset()
+        words = [word]
+        pronunciationResult = nil
+        session.startWord(word)
+        animateWord = false
+        showSyllables = false
     }
     
     private func speakSlowly(word: Word) {
@@ -624,7 +712,7 @@ struct WordReadingView: View {
         if session.currentWord == nil {
             showCompletionView = true
         } else {
-            animateWord = false
+            animateWord = true
             showSyllables = false
             highlightedSyllableIndex = nil
         }

@@ -9,7 +9,7 @@ struct SettingsView: View {
     var body: some View {
         ZStack {
             // Themed background
-            ThemedBackground(showDecorations: false)
+            ThemedBackground(showDecorations: true)
             
             ScrollView {
                 VStack(spacing: AppTheme.Spacing.xl) {
@@ -25,28 +25,18 @@ struct SettingsView: View {
                     // About section
                     aboutSection
                 }
-                .padding(.horizontal, AppTheme.Spacing.lg)
+                .padding(.horizontal, AppTheme.Spacing.md)
                 .padding(.bottom, AppTheme.Spacing.xxl)
             }
         }
-        .navigationBarHidden(true)
+        .toolbar(.hidden, for: .navigationBar)
     }
     
     // MARK: - Header View
     private var headerView: some View {
         HStack {
-            Button(action: {
-                AppTheme.Haptics.light()
+            GlassBackButton {
                 dismiss()
-            }) {
-                Image(systemName: "chevron.left")
-                    .font(AppTheme.Typography.font(size: 20, weight: .semibold))
-                    .foregroundColor(themeManager.colors.textPrimary)
-                    .padding(AppTheme.Spacing.sm)
-                    .background(
-                        Circle()
-                            .fill(themeManager.colors.cardBackground.opacity(0.8))
-                    )
             }
             
             Spacer()
@@ -59,7 +49,7 @@ struct SettingsView: View {
             
             // Placeholder for balance
             Color.clear
-                .frame(width: 40, height: 40)
+                .frame(width: DeviceLayout.scaled(40), height: DeviceLayout.scaled(40))
         }
         .padding(.top, AppTheme.Spacing.md)
     }
@@ -220,7 +210,7 @@ struct ColorSwatch: View {
         VStack(spacing: AppTheme.Spacing.xs) {
             RoundedRectangle(cornerRadius: AppTheme.CornerRadius.small)
                 .fill(color)
-                .frame(width: 50, height: 50)
+                .frame(width: DeviceLayout.scaled(50), height: DeviceLayout.scaled(50))
                 .overlay(
                     RoundedRectangle(cornerRadius: AppTheme.CornerRadius.small)
                         .stroke(Color.white.opacity(0.3), lineWidth: 1)

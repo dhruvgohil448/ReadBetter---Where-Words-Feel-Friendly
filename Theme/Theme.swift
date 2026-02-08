@@ -1,4 +1,64 @@
 import SwiftUI
+import UIKit
+import AudioToolbox
+
+// MARK: - Layout Metrics (orientation-aware scaling)
+@MainActor
+final class LayoutMetrics: ObservableObject {
+    static let shared = LayoutMetrics()
+    
+    /// Nonisolated scale for use in layout/types that can't be @MainActor (avoids linker issues)
+    nonisolated(unsafe) static var scaleForLayout: CGFloat = 1.0
+    /// Nonisolated isPad for DeviceLayout (avoids MainActor isolation)
+    nonisolated(unsafe) static var isPadForLayout: Bool = false
+    
+    @Published var scale: CGFloat = 1.0
+    @Published var contentMaxWidth: CGFloat = .infinity
+    @Published var isLandscape: Bool = false
+    @Published var availableWidth: CGFloat = 0
+    
+    private init() {
+        var size = UIScreen.main.bounds.size
+        if size.width <= 0 || size.height <= 0 {
+            size = CGSize(width: 390, height: 844)
+        }
+        Self.isPadForLayout = UIDevice.current.userInterfaceIdiom == .pad
+        update(size: size)
+    }
+    
+    /// Effective width for content (accounts for contentMaxWidth constraint)
+    var effectiveContentWidth: CGFloat {
+        if contentMaxWidth == .infinity { return availableWidth }
+        return min(availableWidth, contentMaxWidth)
+    }
+    
+    func update(size: CGSize) {
+        availableWidth = size.width
+        isLandscape = size.width > size.height
+        let isPad = UIDevice.current.userInterfaceIdiom == .pad
+        Self.isPadForLayout = isPad
+        
+        let newScale: CGFloat
+        if isPad {
+            newScale = isLandscape ? 1.2 : 1.25
+        } else {
+            newScale = 1.0
+        }
+        contentMaxWidth = .infinity
+        scale = newScale
+        Self.scaleForLayout = newScale
+    }
+}
+
+// MARK: - Device Layout (reads from LayoutMetrics) - named DeviceLayout to avoid shadowing SwiftUI.Layout
+struct DeviceLayout {
+    /// Cached from LayoutMetrics.update() to avoid MainActor isolation
+    static var isPad: Bool { LayoutMetrics.isPadForLayout }
+    /// Scale factor for typography, spacing, and dimensions (orientation-aware on iPad)
+    static var scale: CGFloat { LayoutMetrics.scaleForLayout }
+    /// Scale a value for device (e.g., DeviceLayout.scaled(56) for icon sizes)
+    static func scaled(_ value: CGFloat) -> CGFloat { value * scale }
+}
 
 // MARK: - Color Extension for Hex Support
 extension Color {
@@ -80,32 +140,32 @@ struct AppTheme {
         private static var dyslexiaManager: DyslexiaManager { DyslexiaManager.shared }
         
         static func title(_ size: CGFloat = 32) -> Font {
-            dyslexiaManager.font(size: size, weight: .bold)
+            dyslexiaManager.font(size: size * DeviceLayout.scale, weight: .bold)
         }
         
         static func heading(_ size: CGFloat = 24) -> Font {
-            dyslexiaManager.font(size: size, weight: .semibold)
+            dyslexiaManager.font(size: size * DeviceLayout.scale, weight: .semibold)
         }
         
         static func body(_ size: CGFloat = 18) -> Font {
-            dyslexiaManager.font(size: size, weight: .medium)
+            dyslexiaManager.font(size: size * DeviceLayout.scale, weight: .medium)
         }
         
         static func caption(_ size: CGFloat = 14) -> Font {
-            dyslexiaManager.font(size: size, weight: .regular)
+            dyslexiaManager.font(size: size * DeviceLayout.scale, weight: .regular)
         }
         
         static func wordDisplay(_ size: CGFloat = 48) -> Font {
-            dyslexiaManager.font(size: size, weight: .bold)
+            dyslexiaManager.font(size: size * DeviceLayout.scale, weight: .bold)
         }
         
         static func syllable(_ size: CGFloat = 36) -> Font {
-            dyslexiaManager.font(size: size, weight: .semibold)
+            dyslexiaManager.font(size: size * DeviceLayout.scale, weight: .semibold)
         }
         
         /// Font for any size/weight - respects dyslexia toggle app-wide
         static func font(size: CGFloat, weight: Font.Weight = .regular) -> Font {
-            dyslexiaManager.font(size: size, weight: weight)
+            dyslexiaManager.font(size: size * DeviceLayout.scale, weight: weight)
         }
     }
     
@@ -115,38 +175,44 @@ struct AppTheme {
         private static var dyslexiaManager: DyslexiaManager { DyslexiaManager.shared }
         
         // Letter spacing for dyslexia-friendly text (enhanced when dyslexia mode is on)
-        static var letterSpacingSmall: CGFloat { 1.5 * dyslexiaManager.letterSpacingMultiplier }
-        static var letterSpacingMedium: CGFloat { 2.5 * dyslexiaManager.letterSpacingMultiplier }
-        static var letterSpacingLarge: CGFloat { 4.0 * dyslexiaManager.letterSpacingMultiplier }
+        static var letterSpacingSmall: CGFloat { 1.5 * dyslexiaManager.letterSpacingMultiplier * DeviceLayout.scale }
+        static var letterSpacingMedium: CGFloat { 2.5 * dyslexiaManager.letterSpacingMultiplier * DeviceLayout.scale }
+        static var letterSpacingLarge: CGFloat { 4.0 * dyslexiaManager.letterSpacingMultiplier * DeviceLayout.scale }
         
         // Line spacing (enhanced when dyslexia mode is on)
-        static var lineSpacingSmall: CGFloat { 6 * dyslexiaManager.lineSpacingMultiplier }
-        static var lineSpacingMedium: CGFloat { 10 * dyslexiaManager.lineSpacingMultiplier }
-        static var lineSpacingLarge: CGFloat { 14 * dyslexiaManager.lineSpacingMultiplier }
+        static var lineSpacingSmall: CGFloat { 6 * dyslexiaManager.lineSpacingMultiplier * DeviceLayout.scale }
+        static var lineSpacingMedium: CGFloat { 10 * dyslexiaManager.lineSpacingMultiplier * DeviceLayout.scale }
+        static var lineSpacingLarge: CGFloat { 14 * dyslexiaManager.lineSpacingMultiplier * DeviceLayout.scale }
         
-        // Layout spacing (fixed values)
-        static let xs: CGFloat = 4
-        static let sm: CGFloat = 8
-        static let md: CGFloat = 16
-        static let lg: CGFloat = 24
-        static let xl: CGFloat = 32
-        static let xxl: CGFloat = 48
+        // Layout spacing (scaled for iPad)
+        static var xs: CGFloat { 4 * DeviceLayout.scale }
+        static var sm: CGFloat { 8 * DeviceLayout.scale }
+        static var md: CGFloat { 16 * DeviceLayout.scale }
+        static var lg: CGFloat { 24 * DeviceLayout.scale }
+        static var xl: CGFloat { 32 * DeviceLayout.scale }
+        static var xxl: CGFloat { 48 * DeviceLayout.scale }
     }
     
-    // MARK: - Corner Radius
+    // MARK: - Corner Radius (uses scaleForLayout to avoid @MainActor linker issues)
     struct CornerRadius {
-        static let small: CGFloat = 8
-        static let medium: CGFloat = 12
-        static let large: CGFloat = 20
-        static let extraLarge: CGFloat = 28
-        static let pill: CGFloat = 100
+        static var small: CGFloat { 8 * LayoutMetrics.scaleForLayout }
+        static var medium: CGFloat { 12 * LayoutMetrics.scaleForLayout }
+        static var large: CGFloat { 20 * LayoutMetrics.scaleForLayout }
+        static var extraLarge: CGFloat { 28 * LayoutMetrics.scaleForLayout }
+        static var pill: CGFloat { 100 * LayoutMetrics.scaleForLayout }
     }
     
-    // MARK: - Shadows
+    // MARK: - Shadows (uses scaleForLayout to avoid @MainActor linker issues)
     struct Shadows {
-        static let small = (color: Color.black.opacity(0.05), radius: CGFloat(4), x: CGFloat(0), y: CGFloat(2))
-        static let medium = (color: Color.black.opacity(0.08), radius: CGFloat(8), x: CGFloat(0), y: CGFloat(4))
-        static let large = (color: Color.black.opacity(0.12), radius: CGFloat(16), x: CGFloat(0), y: CGFloat(8))
+        static var small: (color: Color, radius: CGFloat, x: CGFloat, y: CGFloat) {
+            (Color.black.opacity(0.05), 4 * LayoutMetrics.scaleForLayout, 0, 2 * LayoutMetrics.scaleForLayout)
+        }
+        static var medium: (color: Color, radius: CGFloat, x: CGFloat, y: CGFloat) {
+            (Color.black.opacity(0.08), 8 * LayoutMetrics.scaleForLayout, 0, 4 * LayoutMetrics.scaleForLayout)
+        }
+        static var large: (color: Color, radius: CGFloat, x: CGFloat, y: CGFloat) {
+            (Color.black.opacity(0.12), 16 * LayoutMetrics.scaleForLayout, 0, 8 * LayoutMetrics.scaleForLayout)
+        }
     }
     
     // MARK: - Animation
@@ -157,39 +223,55 @@ struct AppTheme {
         static let spring = SwiftUI.Animation.spring(response: 0.4, dampingFraction: 0.7)
         static let bouncy = SwiftUI.Animation.spring(response: 0.5, dampingFraction: 0.6)
         static let gentle = SwiftUI.Animation.spring(response: 0.6, dampingFraction: 0.8)
+        /// Smooth navigation animation – no bounce, easeInOut
+        static let navigation = SwiftUI.Animation.easeInOut(duration: 0.35)
     }
     
-    // MARK: - Haptics
+    // MARK: - Navigation Transitions
+    @MainActor
+    struct Transition {
+        /// Scale + fade: content gently zooms in, no sliding. Elegant and smooth.
+        static let screenPush = AnyTransition.asymmetric(
+            insertion: .scale(scale: 0.92).combined(with: .opacity),
+            removal: .scale(scale: 0.96).combined(with: .opacity)
+        )
+        /// Tab content: smooth fade when switching between tabs
+        static let tabSwitch = AnyTransition.opacity
+    }
+    
+    // MARK: - Haptics (with sound effects)
     @MainActor
     struct Haptics {
+        private static let tapSoundID: SystemSoundID = 1104
+        
         static func light() {
-            let generator = UIImpactFeedbackGenerator(style: .light)
-            generator.impactOccurred()
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            AudioServicesPlaySystemSound(tapSoundID)
         }
         
         static func medium() {
-            let generator = UIImpactFeedbackGenerator(style: .medium)
-            generator.impactOccurred()
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            AudioServicesPlaySystemSound(tapSoundID)
         }
         
         static func success() {
-            let generator = UINotificationFeedbackGenerator()
-            generator.notificationOccurred(.success)
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            AudioServicesPlaySystemSound(tapSoundID)
         }
         
         static func warning() {
-            let generator = UINotificationFeedbackGenerator()
-            generator.notificationOccurred(.warning)
+            UINotificationFeedbackGenerator().notificationOccurred(.warning)
+            AudioServicesPlaySystemSound(tapSoundID)
         }
         
         static func error() {
-            let generator = UINotificationFeedbackGenerator()
-            generator.notificationOccurred(.error)
+            UINotificationFeedbackGenerator().notificationOccurred(.error)
+            AudioServicesPlaySystemSound(tapSoundID)
         }
         
         static func selection() {
-            let generator = UISelectionFeedbackGenerator()
-            generator.selectionChanged()
+            UISelectionFeedbackGenerator().selectionChanged()
+            AudioServicesPlaySystemSound(tapSoundID)
         }
     }
 }

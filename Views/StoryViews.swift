@@ -2,16 +2,31 @@ import SwiftUI
 
 // MARK: - Story List View
 struct StoryListView: View {
+    var showBackButton: Bool = false
+    var onBack: (() -> Void)? = nil
+    
     @State private var selectedStory: Story?
     @State private var selectedDifficulty: Word.Difficulty?
     
     @ObservedObject var themeManager = ThemeManager.shared
+    @ObservedObject private var layoutMetrics = LayoutMetrics.shared
+    @Environment(\.dismiss) private var dismiss
+    
+    private var storyGridColumns: [GridItem] {
+        let width = layoutMetrics.effectiveContentWidth
+        let count: Int
+        if width < 400 { count = 1 }
+        else if width < 700 { count = 2 }
+        else { count = 3 }
+        return Array(repeating: GridItem(.flexible(), spacing: AppTheme.Spacing.md), count: count)
+    }
     
     private var filteredStories: [Story] {
         if let difficulty = selectedDifficulty {
-            return StoryData.stories.filter { $0.difficulty == difficulty }
+            return StoryData.storiesLimited(for: difficulty)
         }
-        return StoryData.stories
+        // All: show 2 per level (easy, medium, hard)
+        return Word.Difficulty.allCases.flatMap { StoryData.storiesLimited(for: $0) }
     }
     
     private func colorForDifficulty(_ difficulty: Word.Difficulty) -> Color {
@@ -23,8 +38,14 @@ struct StoryListView: View {
     }
     
     var body: some View {
-        ScrollView {
-            VStack(spacing: AppTheme.Spacing.lg) {
+        ZStack {
+            if !showBackButton {
+                ThemedBackground(showDecorations: true)
+                    .ignoresSafeArea()
+            }
+            
+            ScrollView {
+                VStack(spacing: AppTheme.Spacing.lg) {
                 // Header
                 VStack(spacing: AppTheme.Spacing.sm) {
                     Text("Stories")
@@ -40,21 +61,34 @@ struct StoryListView: View {
                 // Difficulty filter
                 difficultyFilter
                 
-                // Stories grid
-                LazyVGrid(columns: [
-                    GridItem(.flexible(), spacing: AppTheme.Spacing.md)
-                ], spacing: AppTheme.Spacing.md) {
+                // Stories grid (adaptive columns based on width)
+                LazyVGrid(columns: storyGridColumns, spacing: AppTheme.Spacing.md) {
                     ForEach(filteredStories) { story in
                         StoryCard(story: story) {
                             selectedStory = story
                         }
                     }
                 }
-                .padding(.horizontal, AppTheme.Spacing.lg)
+                .padding(.horizontal, AppTheme.Spacing.md)
+                }
+                .padding(.bottom, AppTheme.Spacing.xxl)
             }
-            .padding(.bottom, AppTheme.Spacing.xxl)
+            .scrollContentBackground(.hidden)
         }
-        .background(AppTheme.Colors.background)
+        .overlay(alignment: .topLeading) {
+            if showBackButton {
+                GlassBackButton {
+                    if let onBack = onBack {
+                        onBack()
+                    } else {
+                        dismiss()
+                    }
+                }
+                .padding(.top, AppTheme.Spacing.sm)
+                .padding(.leading, AppTheme.Spacing.sm)
+            }
+        }
+        .toolbar(.hidden, for: .navigationBar)
         .fullScreenCover(item: $selectedStory) { story in
             StoryReadingView(story: story)
         }
@@ -81,7 +115,7 @@ struct StoryListView: View {
                     }
                 }
             }
-            .padding(.horizontal, AppTheme.Spacing.lg)
+            .padding(.horizontal, AppTheme.Spacing.md)
         }
     }
 }
@@ -141,7 +175,7 @@ struct StoryCard: View {
                 ZStack {
                     RoundedRectangle(cornerRadius: AppTheme.CornerRadius.medium)
                         .fill(difficultyColor.opacity(0.2))
-                        .frame(width: 70, height: 70)
+                        .frame(width: DeviceLayout.scaled(70), height: DeviceLayout.scaled(70))
                     
                     Image(systemName: story.icon)
                         .font(AppTheme.Typography.font(size: 28, weight: .semibold))
@@ -226,8 +260,7 @@ struct StoryReadingView: View {
     
     var body: some View {
         ZStack {
-            // Themed background
-            themeManager.colors.background
+            ThemedBackground(showDecorations: true)
                 .ignoresSafeArea()
             
             VStack(spacing: 0) {
@@ -292,11 +325,9 @@ struct StoryReadingView: View {
     private var storyHeader: some View {
         HStack {
             Button(action: { dismiss() }) {
-                Image(systemName: "xmark")
-                    .font(AppTheme.Typography.font(size: 14, weight: .bold))
-                    .foregroundColor(themeManager.colors.textSecondary)
-                    .frame(width: 32, height: 32)
-                    .background(Circle().fill(themeManager.colors.secondaryBackground))
+                Image(systemName: "chevron.left")
+                    .font(AppTheme.Typography.font(size: 20, weight: .semibold))
+                    .foregroundColor(themeManager.colors.textPrimary)
             }
             
             Spacer()
@@ -319,7 +350,7 @@ struct StoryReadingView: View {
                 Image(systemName: speechService.isSpeaking ? "speaker.slash.fill" : "speaker.wave.2.fill")
                     .font(AppTheme.Typography.font(size: 20, weight: .semibold))
                     .foregroundColor(.white)
-                    .frame(width: 44, height: 44)
+                    .frame(width: DeviceLayout.scaled(44), height: DeviceLayout.scaled(44))
                     .background(Circle().fill(themeManager.colors.primary))
             }
         }
@@ -362,7 +393,7 @@ struct StoryReadingView: View {
                                 .resizable()
                                 .aspectRatio(contentMode: .fill)
                                 .frame(maxWidth: .infinity)
-                                .frame(height: 200)
+                                .frame(height: DeviceLayout.scaled(200))
                                 .clipped()
                                 .cornerRadius(AppTheme.CornerRadius.large)
                                 .shadow(
@@ -374,7 +405,7 @@ struct StoryReadingView: View {
                         } else {
                             RoundedRectangle(cornerRadius: AppTheme.CornerRadius.large)
                                 .fill(themeManager.colors.secondaryBackground)
-                                .frame(height: 200)
+                                .frame(height: DeviceLayout.scaled(200))
                                 .overlay(
                                     Image(systemName: "photo")
                                         .font(AppTheme.Typography.font(size: 40, weight: .regular))
@@ -478,7 +509,7 @@ struct StoryReadingView: View {
             ZStack {
                 Circle()
                     .fill(themeManager.colors.success)
-                    .frame(width: 80, height: 80)
+                    .frame(width: DeviceLayout.scaled(80), height: DeviceLayout.scaled(80))
                 
                 Image(systemName: "checkmark")
                     .font(AppTheme.Typography.font(size: 40, weight: .bold))

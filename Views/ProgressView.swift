@@ -2,16 +2,43 @@ import SwiftUI
 
 // MARK: - Progress View
 struct ProgressView: View {
+    var showBackButton: Bool = false
+    var onBack: (() -> Void)? = nil
+    
     @StateObject private var progress = UserProgress.shared
     
     @State private var selectedBadge: Badge?
     @State private var showBadgeDetail = false
     
+    @ObservedObject private var themeManager = ThemeManager.shared
+    @ObservedObject private var layoutMetrics = LayoutMetrics.shared
+    @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     
+    private var statsGridColumns: [GridItem] {
+        let width = layoutMetrics.effectiveContentWidth
+        let count = width < 500 ? 2 : 4
+        return Array(repeating: GridItem(.flexible()), count: count)
+    }
+    
+    private var badgesGridColumns: [GridItem] {
+        let width = layoutMetrics.effectiveContentWidth
+        let count: Int
+        if width < 500 { count = 2 }
+        else if width < 700 { count = 3 }
+        else { count = 4 }
+        return Array(repeating: GridItem(.flexible()), count: count)
+    }
+    
     var body: some View {
-        ScrollView {
-            VStack(spacing: AppTheme.Spacing.xl) {
+        ZStack {
+            if !showBackButton {
+                ThemedBackground(showDecorations: true)
+                    .ignoresSafeArea()
+            }
+            
+            ScrollView {
+                VStack(spacing: AppTheme.Spacing.xl) {
                 // Header stats
                 statsHeader
                 
@@ -20,11 +47,26 @@ struct ProgressView: View {
                 
                 // Badges section
                 badgesSection
+                }
+                .padding(.horizontal, AppTheme.Spacing.md)
+                .padding(.vertical, AppTheme.Spacing.md)
             }
-            .padding(.horizontal, AppTheme.Spacing.lg)
-            .padding(.vertical, AppTheme.Spacing.md)
+            .scrollContentBackground(.hidden)
         }
-        .background(AppTheme.Colors.background)
+        .overlay(alignment: .topLeading) {
+            if showBackButton {
+                GlassBackButton {
+                    if let onBack = onBack {
+                        onBack()
+                    } else {
+                        dismiss()
+                    }
+                }
+                .padding(.top, AppTheme.Spacing.sm)
+                .padding(.leading, AppTheme.Spacing.sm)
+            }
+        }
+        .toolbar(.hidden, for: .navigationBar)
         .sheet(isPresented: $showBadgeDetail) {
             if let badge = selectedBadge {
                 BadgeDetailView(badge: badge)
@@ -40,11 +82,8 @@ struct ProgressView: View {
                 .font(AppTheme.Typography.title())
                 .foregroundColor(AppTheme.Colors.textPrimary)
             
-            // Main stats grid
-            LazyVGrid(columns: [
-                GridItem(.flexible()),
-                GridItem(.flexible())
-            ], spacing: AppTheme.Spacing.md) {
+            // Main stats grid (adaptive columns)
+            LazyVGrid(columns: statsGridColumns, spacing: AppTheme.Spacing.md) {
                 StatCard(
                     icon: "star.fill",
                     value: "\(progress.totalPoints)",
@@ -144,12 +183,8 @@ struct ProgressView: View {
                     .foregroundColor(AppTheme.Colors.textSecondary)
             }
             
-            // Badges grid
-            LazyVGrid(columns: [
-                GridItem(.flexible()),
-                GridItem(.flexible()),
-                GridItem(.flexible())
-            ], spacing: AppTheme.Spacing.md) {
+            // Badges grid (adaptive columns)
+            LazyVGrid(columns: badgesGridColumns, spacing: AppTheme.Spacing.md) {
                 ForEach(progress.badges) { badge in
                     BadgeCard(badge: badge) {
                         selectedBadge = badge
@@ -229,7 +264,7 @@ struct BadgeCard: View {
                 ZStack {
                     Circle()
                         .fill(badge.isUnlocked ? AppTheme.Colors.gold.opacity(0.2) : AppTheme.Colors.secondaryBackground)
-                        .frame(width: 60, height: 60)
+                        .frame(width: DeviceLayout.scaled(60), height: DeviceLayout.scaled(60))
                     
                     Image(systemName: badge.icon)
                         .font(AppTheme.Typography.font(size: 24, weight: .semibold))
@@ -264,7 +299,7 @@ struct BadgeDetailView: View {
             ZStack {
                 Circle()
                     .fill(badge.isUnlocked ? AppTheme.Colors.gold.opacity(0.2) : AppTheme.Colors.secondaryBackground)
-                    .frame(width: 100, height: 100)
+                    .frame(width: DeviceLayout.scaled(100), height: DeviceLayout.scaled(100))
                 
                 Image(systemName: badge.icon)
                     .font(AppTheme.Typography.font(size: 44, weight: .semibold))
@@ -346,12 +381,12 @@ struct BadgeUnlockOverlay: View {
                 ZStack {
                     Circle()
                         .fill(AppTheme.Colors.gold.opacity(0.3))
-                        .frame(width: 120, height: 120)
+                        .frame(width: DeviceLayout.scaled(120), height: DeviceLayout.scaled(120))
                         .scaleEffect(isAnimating ? 1.0 : 0.5)
                     
                     Circle()
                         .fill(AppTheme.Colors.gold.opacity(0.5))
-                        .frame(width: 100, height: 100)
+                        .frame(width: DeviceLayout.scaled(100), height: DeviceLayout.scaled(100))
                         .scaleEffect(isAnimating ? 1.0 : 0.5)
                     
                     Image(systemName: badge.icon)
@@ -376,7 +411,7 @@ struct BadgeUnlockOverlay: View {
                     onDismiss()
                 }) {
                     Text("Awesome!")
-                        .frame(width: 200)
+                        .frame(width: DeviceLayout.scaled(200))
                 }
                 .buttonStyle(AccentButtonStyle())
             }

@@ -8,6 +8,8 @@
 	<string>ReadBetter</string>
 	<key>NSCameraUsageDescription</key>
 	<string>ReadBetter needs camera access to scan pages from books so you can practice reading the words.</string>
+	<key>CFBundleIdentifier</key>
+	<string></string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>ReadBetter needs microphone access so you can practice pronouncing words and get feedback.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>

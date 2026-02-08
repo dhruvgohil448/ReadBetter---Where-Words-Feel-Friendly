@@ -1,5 +1,32 @@
 import SwiftUI
 
+// MARK: - Glass Back Button (liquid glass / frosted glass style)
+struct GlassBackButton: View {
+    let action: () -> Void
+    @ObservedObject private var themeManager = ThemeManager.shared
+    
+    var body: some View {
+        Button(action: {
+            AppTheme.Haptics.light()
+            action()
+        }) {
+            Image(systemName: "chevron.left")
+                .font(AppTheme.Typography.font(size: 20, weight: .semibold))
+                .foregroundColor(themeManager.colors.textPrimary)
+                .frame(width: DeviceLayout.scaled(44), height: DeviceLayout.scaled(44))
+                .background(.ultraThinMaterial)
+                .clipShape(Circle())
+                .overlay(
+                    Circle()
+                        .stroke(Color.white.opacity(0.25), lineWidth: 1)
+                )
+                .shadow(color: .black.opacity(0.08), radius: 8, x: 0, y: 2)
+        }
+        .buttonStyle(FeedbackPlainButtonStyle())
+        .accessibilityLabel("Go back")
+    }
+}
+
 // MARK: - Dyslexia-Friendly Text
 struct DyslexiaText: View {
     let text: String
@@ -34,20 +61,20 @@ struct DyslexiaToggleButton: View {
             }
         }) {
             HStack(spacing: AppTheme.Spacing.sm) {
-                Image(systemName: "textformat")
-                    .font(AppTheme.Typography.font(size: 14, weight: .semibold))
-                    .foregroundColor(dyslexiaManager.isEnabled ? .white : themeManager.colors.textSecondary)
+                Text("Aa")
+                    .font(AppTheme.Typography.font(size: 16, weight: .semibold))
+                    .foregroundColor(dyslexiaManager.isEnabled ? themeManager.colors.accent : themeManager.colors.textPrimary)
                 
                 // Switch track
-                RoundedRectangle(cornerRadius: 13)
+                RoundedRectangle(cornerRadius: DeviceLayout.scaled(13))
                     .fill(dyslexiaManager.isEnabled ? themeManager.colors.accent : themeManager.colors.secondaryBackground)
-                    .frame(width: 46, height: 26)
+                    .frame(width: DeviceLayout.scaled(46), height: DeviceLayout.scaled(26))
                     .overlay(
                         Circle()
                             .fill(.white)
-                            .frame(width: 22, height: 22)
+                            .frame(width: DeviceLayout.scaled(22), height: DeviceLayout.scaled(22))
                             .shadow(color: .black.opacity(0.2), radius: 2, x: 0, y: 1)
-                            .offset(x: dyslexiaManager.isEnabled ? 24 : 0),
+                            .offset(x: dyslexiaManager.isEnabled ? DeviceLayout.scaled(24) : 0),
                         alignment: .leading
                     )
             }
@@ -59,7 +86,7 @@ struct DyslexiaToggleButton: View {
                     .shadow(color: .black.opacity(0.06), radius: 4, x: 0, y: 2)
             )
         }
-        .buttonStyle(PlainButtonStyle())
+        .buttonStyle(FeedbackPlainButtonStyle())
         .accessibilityLabel(dyslexiaManager.isEnabled ? "Dyslexia font enabled" : "Dyslexia font disabled")
         .accessibilityHint("Double tap to toggle dyslexia-friendly fonts")
     }
@@ -84,7 +111,7 @@ struct FeatureCard: View {
                 ZStack {
                     Circle()
                         .fill(color.opacity(0.2))
-                        .frame(width: 56, height: 56)
+                        .frame(width: DeviceLayout.scaled(56), height: DeviceLayout.scaled(56))
                     
                     Image(systemName: icon)
                         .font(AppTheme.Typography.font(size: 24, weight: .semibold))
@@ -122,6 +149,15 @@ struct FeatureCard: View {
             )
         }
         .buttonStyle(ScaleButtonStyle())
+    }
+}
+
+// MARK: - Feedback Plain Button Style (plain appearance with scale feedback)
+struct FeedbackPlainButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.97 : 1.0)
+            .animation(AppTheme.Animation.quick, value: configuration.isPressed)
     }
 }
 
@@ -194,7 +230,7 @@ struct IconButton: View {
             Image(systemName: icon)
                 .font(AppTheme.Typography.font(size: size, weight: .semibold))
                 .foregroundColor(iconColor)
-                .frame(width: size * 2.2, height: size * 2.2)
+                .frame(width: DeviceLayout.scaled(size * 2.2), height: DeviceLayout.scaled(size * 2.2))
                 .background(
                     Circle()
                         .fill(backgroundColor)
@@ -213,8 +249,8 @@ struct IconButton: View {
 // MARK: - Progress Ring
 struct ProgressRing: View {
     let progress: Double
-    var lineWidth: CGFloat = 8
-    var size: CGFloat = 60
+    var lineWidth: CGFloat = DeviceLayout.scaled(8)
+    var size: CGFloat = DeviceLayout.scaled(60)
     var backgroundColor: Color = AppTheme.Colors.secondaryBackground
     var foregroundColor: Color = AppTheme.Colors.primary
     
@@ -291,7 +327,7 @@ struct SuccessCheckmark: View {
         ZStack {
             Circle()
                 .fill(AppTheme.Colors.success)
-                .frame(width: 80, height: 80)
+                .frame(width: DeviceLayout.scaled(80), height: DeviceLayout.scaled(80))
                 .scaleEffect(isAnimating ? 1.0 : 0.5)
                 .opacity(isAnimating ? 1.0 : 0.0)
             
@@ -397,7 +433,7 @@ struct LoadingDots: View {
             ForEach(0..<3) { index in
                 Circle()
                     .fill(AppTheme.Colors.primary)
-                    .frame(width: 12, height: 12)
+                    .frame(width: DeviceLayout.scaled(12), height: DeviceLayout.scaled(12))
                     .scaleEffect(animating ? 1.2 : 0.8)
                     .animation(
                         AppTheme.Animation.smooth
@@ -514,7 +550,7 @@ struct AttemptIndicator: View {
             ForEach(0..<maxAttempts, id: \.self) { index in
                 Circle()
                     .fill(index < currentAttempt ? AppTheme.Colors.accent : AppTheme.Colors.secondaryBackground)
-                    .frame(width: 12, height: 12)
+                    .frame(width: DeviceLayout.scaled(12), height: DeviceLayout.scaled(12))
                     .animation(AppTheme.Animation.standard, value: currentAttempt)
             }
         }
@@ -563,7 +599,7 @@ struct CloseButton: View {
             Image(systemName: "xmark")
                 .font(AppTheme.Typography.font(size: 14, weight: .bold))
                 .foregroundColor(AppTheme.Colors.textSecondary)
-                .frame(width: 32, height: 32)
+                .frame(width: DeviceLayout.scaled(32), height: DeviceLayout.scaled(32))
                 .background(
                     Circle()
                         .fill(AppTheme.Colors.secondaryBackground)

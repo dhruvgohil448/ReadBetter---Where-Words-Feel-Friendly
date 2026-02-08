@@ -4,8 +4,12 @@ import Vision
 
 // MARK: - Scanner View
 struct ScannerView: View {
+    var showBackButton: Bool = false
+    var onBack: (() -> Void)? = nil
+    
     @StateObject private var progress = UserProgress.shared
     @ObservedObject private var speechService = SpeechService.shared
+    @Environment(\.dismiss) private var dismiss
     
     @State private var showScanner = false
     @State private var scannedWords: [String] = []
@@ -15,8 +19,10 @@ struct ScannerView: View {
     
     var body: some View {
         ZStack {
-            AppTheme.Colors.background
-                .ignoresSafeArea()
+            if !showBackButton {
+                ThemedBackground(showDecorations: true)
+                    .ignoresSafeArea()
+            }
             
             VStack(spacing: AppTheme.Spacing.lg) {
                 // Header
@@ -28,7 +34,22 @@ struct ScannerView: View {
                     scannedWordsView
                 }
             }
+            .padding(.horizontal, AppTheme.Spacing.md)
         }
+        .overlay(alignment: .topLeading) {
+            if showBackButton {
+                GlassBackButton {
+                    if let onBack = onBack {
+                        onBack()
+                    } else {
+                        dismiss()
+                    }
+                }
+                .padding(.top, AppTheme.Spacing.sm)
+                .padding(.leading, AppTheme.Spacing.sm)
+            }
+        }
+        .toolbar(.hidden, for: .navigationBar)
         .sheet(isPresented: $showScanner) {
             DocumentScannerView { result in
                 handleScanResult(result)
@@ -58,11 +79,11 @@ struct ScannerView: View {
             ZStack {
                 Circle()
                     .fill(AppTheme.Colors.primary.opacity(0.1))
-                    .frame(width: 160, height: 160)
+                    .frame(width: DeviceLayout.scaled(160), height: DeviceLayout.scaled(160))
                 
                 Circle()
                     .fill(AppTheme.Colors.primary.opacity(0.2))
-                    .frame(width: 120, height: 120)
+                    .frame(width: DeviceLayout.scaled(120), height: DeviceLayout.scaled(120))
                 
                 Image(systemName: "doc.text.viewfinder")
                     .font(AppTheme.Typography.font(size: 50, weight: .light))

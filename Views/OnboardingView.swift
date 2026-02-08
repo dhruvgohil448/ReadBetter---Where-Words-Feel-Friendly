@@ -69,7 +69,7 @@ struct OnboardingView: View {
     
     var body: some View {
         ZStack {
-            AppTheme.Colors.background
+            ThemedBackground(showDecorations: true)
                 .ignoresSafeArea()
             
             VStack(spacing: 0) {

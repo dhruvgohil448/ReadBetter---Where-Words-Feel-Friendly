@@ -40,7 +40,8 @@ let package = Package(
         .executableTarget(
             name: "AppModule",
             path: ".",
-            resources: [.process("Resources")]
+            sources: ["App", "Components", "Models", "Services", "Theme", "Utilities", "Views"],
+            resources: [.process("Resources"), .process("Assets.xcassets")]
         )
     ],
     swiftLanguageVersions: [.version("6")]

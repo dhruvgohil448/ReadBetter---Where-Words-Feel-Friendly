@@ -14,6 +14,7 @@ struct ReadBetterApp: App {
         WindowGroup {
             ContentView()
                 .environmentObject(progress)
+                .environmentObject(LayoutMetrics.shared)
                 .environment(\.themeManager, themeManager)
                 .preferredColorScheme(.light)
                 .onChange(of: themeManager.currentTheme) { _ in
@@ -27,18 +28,11 @@ struct ReadBetterApp: App {
     private func configureAppearance() {
         let colors = ThemeManager.shared.colors
         
-        // Navigation bar appearance
+        // Navigation bar - hidden globally, use custom < back button only
         let navigationBarAppearance = UINavigationBarAppearance()
-        navigationBarAppearance.configureWithOpaqueBackground()
-        navigationBarAppearance.backgroundColor = UIColor(colors.cardBackground)
-        navigationBarAppearance.titleTextAttributes = [
-            .foregroundColor: UIColor(colors.textPrimary),
-            .font: UIFont.systemFont(ofSize: 18, weight: .semibold)
-        ]
-        navigationBarAppearance.largeTitleTextAttributes = [
-            .foregroundColor: UIColor(colors.textPrimary),
-            .font: UIFont.systemFont(ofSize: 34, weight: .bold)
-        ]
+        navigationBarAppearance.configureWithTransparentBackground()
+        navigationBarAppearance.backgroundColor = .clear
+        navigationBarAppearance.shadowColor = .clear
         
         UINavigationBar.appearance().standardAppearance = navigationBarAppearance
         UINavigationBar.appearance().compactAppearance = navigationBarAppearance
