@@ -13,7 +13,6 @@ struct WordReadingView: View {
     @ObservedObject private var speechService = SpeechService.shared
     @ObservedObject private var speechRecognition = SpeechRecognitionService.shared
     @ObservedObject private var layoutMetrics = LayoutMetrics.shared
-    @ObservedObject private var dyslexiaManager = DyslexiaManager.shared
     
     @State private var words: [Word] = []
     @State private var showSyllables = false
@@ -27,24 +26,28 @@ struct WordReadingView: View {
     @State private var showPointsPopup = false
     @State private var earnedPoints = 0
     @State private var showTapWordAlert = false
+    @State private var showBreathScreen = true
     
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     
-    /// Use ScrollView when: iPhone landscape, or dyslexia mode (wider fonts can overflow)
+    /// Use ScrollView when: iPhone landscape (wider fonts can overflow in landscape)
     private var useScrollView: Bool {
-        let isIPhoneLandscape = !DeviceLayout.isPad && layoutMetrics.isLandscape
-        return isIPhoneLandscape || dyslexiaManager.isEnabled
+        !DeviceLayout.isPad && layoutMetrics.isLandscape
     }
     
     var body: some View {
         ZStack {
-            if !showBackButton {
+            if showBreathScreen {
+                DeepBreathView {
+                    showBreathScreen = false
+                }
+            } else if !showBackButton {
                 ThemedBackground(showDecorations: true)
                     .ignoresSafeArea()
             }
             
-            if let currentWord = session.currentWord {
+            if !showBreathScreen, let currentWord = session.currentWord {
                 let mainContent = VStack(spacing: 0) {
                     // Header
                     headerView
@@ -84,7 +87,7 @@ struct WordReadingView: View {
                         mainContent
                     }
                 }
-            } else if showCompletionView {
+            } else if !showBreathScreen && showCompletionView {
                 let content = VStack(spacing: 0) {
                     headerView
                     if useScrollView {
@@ -97,7 +100,7 @@ struct WordReadingView: View {
                     }
                 }
                 content
-            } else {
+            } else if !showBreathScreen {
                 let content = VStack(spacing: 0) {
                     headerView
                     if useScrollView {
@@ -113,7 +116,7 @@ struct WordReadingView: View {
             }
             
             // Points Animation
-            if showPointsPopup {
+            if !showBreathScreen && showPointsPopup {
                 VStack {
                     Spacer()
                         .frame(height: 200)
@@ -344,17 +347,8 @@ struct WordReadingView: View {
             }
         }
         
-        return Group {
-            if dyslexiaManager.isEnabled {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    syllableContent
-                        .padding(.horizontal, AppTheme.Spacing.sm)
-                }
-            } else {
-                syllableContent
-                    .frame(maxWidth: .infinity)
-            }
-        }
+        return syllableContent
+            .frame(maxWidth: .infinity)
     }
     
     // MARK: - Action Buttons Section
@@ -364,14 +358,10 @@ struct WordReadingView: View {
     
     // MARK: - Idle Action Buttons
     private func idleActionButtons(word: Word) -> some View {
-        let spacing: CGFloat = dyslexiaManager.isEnabled && !DeviceLayout.isPad ? AppTheme.Spacing.md : AppTheme.Spacing.lg
-        let buttonSize: CGFloat = dyslexiaManager.isEnabled && !DeviceLayout.isPad ? 24 : 28
-        let useCompactRow = dyslexiaManager.isEnabled && !DeviceLayout.isPad
-        
-        let actionRow = HStack(spacing: spacing) {
+        let actionRow = HStack(spacing: AppTheme.Spacing.lg) {
                 IconButton(
                     icon: "speaker.wave.2.fill",
-                    size: buttonSize,
+                    size: 28,
                     backgroundColor: AppTheme.Colors.primary
                 ) {
                     speechService.speak(word.text, rate: 0.4)
@@ -380,7 +370,7 @@ struct WordReadingView: View {
                 
                 IconButton(
                     icon: speechRecognition.isRecording ? "stop.fill" : "mic.fill",
-                    size: buttonSize,
+                    size: 28,
                     backgroundColor: AppTheme.Colors.accent
                 ) {
                     handleRecordTap(word: word)
@@ -390,15 +380,15 @@ struct WordReadingView: View {
                 Button(action: { nextWord() }) {
                     HStack(spacing: AppTheme.Spacing.sm) {
                         Image(systemName: "arrow.right")
-                            .font(AppTheme.Typography.font(size: dyslexiaManager.isEnabled && !DeviceLayout.isPad ? 16 : 20, weight: .semibold))
+                            .font(AppTheme.Typography.font(size: 20, weight: .semibold))
                         Text("Next")
-                            .font(AppTheme.Typography.caption(dyslexiaManager.isEnabled && !DeviceLayout.isPad ? 12 : 14))
+                            .font(AppTheme.Typography.caption(14))
                             .lineLimit(1)
                             .fixedSize(horizontal: true, vertical: false)
                     }
                     .foregroundColor(pronunciationResult?.isAccepted == true ? .white : .white.opacity(0.6))
-                    .padding(.horizontal, dyslexiaManager.isEnabled && !DeviceLayout.isPad ? AppTheme.Spacing.md : AppTheme.Spacing.lg)
-                    .padding(.vertical, dyslexiaManager.isEnabled && !DeviceLayout.isPad ? AppTheme.Spacing.sm : AppTheme.Spacing.md)
+                    .padding(.horizontal, AppTheme.Spacing.lg)
+                    .padding(.vertical, AppTheme.Spacing.md)
                     .background(
                         RoundedRectangle(cornerRadius: AppTheme.CornerRadius.medium)
                             .fill(AppTheme.Colors.accent)
@@ -410,7 +400,7 @@ struct WordReadingView: View {
                 
                 IconButton(
                     icon: "tortoise.fill",
-                    size: buttonSize,
+                    size: 28,
                     backgroundColor: AppTheme.Colors.primaryDark
                 ) {
                     speakSlowly(word: word)
@@ -419,16 +409,8 @@ struct WordReadingView: View {
             }
         
         return Group {
-            // Main action row - use ScrollView when compact to prevent overflow
-            if useCompactRow {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    actionRow
-                        .padding(.horizontal, AppTheme.Spacing.sm)
-                }
-            } else {
-                actionRow
-                    .frame(maxWidth: .infinity)
-            }
+            actionRow
+                .frame(maxWidth: .infinity)
             
             // Secondary actions
             if showSyllables {

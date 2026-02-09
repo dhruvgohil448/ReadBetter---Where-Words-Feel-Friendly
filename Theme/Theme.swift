@@ -1,6 +1,5 @@
 import SwiftUI
 import UIKit
-import AudioToolbox
 
 // MARK: - Layout Metrics (orientation-aware scaling)
 @MainActor
@@ -239,39 +238,37 @@ struct AppTheme {
         static let tabSwitch = AnyTransition.opacity
     }
     
-    // MARK: - Haptics (with sound effects)
+    // MARK: - Haptics
     @MainActor
     struct Haptics {
-        private static let tapSoundID: SystemSoundID = 1104
-        
         static func light() {
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
-            AudioServicesPlaySystemSound(tapSoundID)
+            let generator = UIImpactFeedbackGenerator(style: .light)
+            generator.impactOccurred()
         }
         
         static func medium() {
-            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-            AudioServicesPlaySystemSound(tapSoundID)
+            let generator = UIImpactFeedbackGenerator(style: .medium)
+            generator.impactOccurred()
         }
         
         static func success() {
-            UINotificationFeedbackGenerator().notificationOccurred(.success)
-            AudioServicesPlaySystemSound(tapSoundID)
+            let generator = UINotificationFeedbackGenerator()
+            generator.notificationOccurred(.success)
         }
         
         static func warning() {
-            UINotificationFeedbackGenerator().notificationOccurred(.warning)
-            AudioServicesPlaySystemSound(tapSoundID)
+            let generator = UINotificationFeedbackGenerator()
+            generator.notificationOccurred(.warning)
         }
         
         static func error() {
-            UINotificationFeedbackGenerator().notificationOccurred(.error)
-            AudioServicesPlaySystemSound(tapSoundID)
+            let generator = UINotificationFeedbackGenerator()
+            generator.notificationOccurred(.error)
         }
         
         static func selection() {
-            UISelectionFeedbackGenerator().selectionChanged()
-            AudioServicesPlaySystemSound(tapSoundID)
+            let generator = UISelectionFeedbackGenerator()
+            generator.selectionChanged()
         }
     }
 }

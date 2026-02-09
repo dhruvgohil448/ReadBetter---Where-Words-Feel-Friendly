@@ -14,6 +14,7 @@ struct ScannerView: View {
     @State private var showScanner = false
     @State private var scannedWords: [String] = []
     @State private var isProcessing = false
+    @State private var wordToPractice: Word? = nil
     
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     
@@ -54,6 +55,9 @@ struct ScannerView: View {
             DocumentScannerView { result in
                 handleScanResult(result)
             }
+        }
+        .fullScreenCover(item: $wordToPractice) { word in
+            WordReadingView(showBackButton: true, onBack: { wordToPractice = nil }, initialWord: word)
         }
     }
     
@@ -148,9 +152,12 @@ struct ScannerView: View {
                     GridItem(.adaptive(minimum: 100), spacing: AppTheme.Spacing.sm)
                 ], spacing: AppTheme.Spacing.sm) {
                     ForEach(scannedWords, id: \.self) { word in
-                        ScannedWordCard(word: word) {
+                        ScannedWordCard(word: word, onHear: {
                             speechService.speak(word, rate: 0.4)
-                        }
+                        }, onPractice: {
+                            let practiceWord = SyllableService.shared.createWord(from: word, difficulty: difficultyForWord(word))
+                            wordToPractice = practiceWord
+                        })
                     }
                 }
                 .padding(.horizontal, AppTheme.Spacing.lg)
@@ -175,8 +182,8 @@ struct ScannerView: View {
                     practiceRandomWord()
                 }) {
                     HStack {
-                        Image(systemName: "shuffle")
-                        Text("Random")
+                        Image(systemName: "mic.fill")
+                        Text("Practice Random")
                     }
                     .frame(maxWidth: .infinity)
                 }
@@ -223,7 +230,17 @@ struct ScannerView: View {
     
     private func practiceRandomWord() {
         if let randomWord = scannedWords.randomElement() {
-            speechService.speak(randomWord, rate: 0.4)
+            let practiceWord = SyllableService.shared.createWord(from: randomWord, difficulty: difficultyForWord(randomWord))
+            wordToPractice = practiceWord
+        }
+    }
+    
+    private func difficultyForWord(_ text: String) -> Word.Difficulty {
+        let count = SyllableService.shared.countSyllables(text)
+        switch count {
+        case 1...2: return .easy
+        case 3...4: return .medium
+        default: return .hard
         }
     }
 }
@@ -231,30 +248,52 @@ struct ScannerView: View {
 // MARK: - Scanned Word Card
 struct ScannedWordCard: View {
     let word: String
-    var onTap: () -> Void
+    var onHear: () -> Void
+    var onPractice: () -> Void
     
     var body: some View {
-        Button(action: {
-            AppTheme.Haptics.light()
-            onTap()
-        }) {
-            Text(word)
-                .font(AppTheme.Typography.body())
-                .tracking(AppTheme.Spacing.letterSpacingSmall)
-                .foregroundColor(AppTheme.Colors.textPrimary)
-                .padding(.horizontal, AppTheme.Spacing.md)
-                .padding(.vertical, AppTheme.Spacing.sm)
+        VStack(spacing: AppTheme.Spacing.xs) {
+            Button(action: {
+                AppTheme.Haptics.light()
+                onHear()
+            }) {
+                Text(word)
+                    .font(AppTheme.Typography.body())
+                    .tracking(AppTheme.Spacing.letterSpacingSmall)
+                    .foregroundColor(AppTheme.Colors.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .frame(maxWidth: .infinity)
+                    .padding(.horizontal, AppTheme.Spacing.md)
+                    .padding(.vertical, AppTheme.Spacing.sm)
+            }
+            .buttonStyle(ScaleButtonStyle())
+            
+            Button(action: {
+                AppTheme.Haptics.medium()
+                onPractice()
+            }) {
+                HStack(spacing: AppTheme.Spacing.xs) {
+                    Image(systemName: "mic.fill")
+                        .font(AppTheme.Typography.font(size: 10, weight: .semibold))
+                    Text("Practice")
+                        .font(AppTheme.Typography.caption(10))
+                }
+                .foregroundColor(AppTheme.Colors.accent)
                 .frame(maxWidth: .infinity)
-                .background(AppTheme.Colors.cardBackground)
-                .cornerRadius(AppTheme.CornerRadius.medium)
-                .shadow(
-                    color: AppTheme.Shadows.small.color,
-                    radius: AppTheme.Shadows.small.radius,
-                    x: AppTheme.Shadows.small.x,
-                    y: AppTheme.Shadows.small.y
-                )
+                .padding(.vertical, AppTheme.Spacing.xs)
+            }
+            .buttonStyle(ScaleButtonStyle())
         }
-        .buttonStyle(ScaleButtonStyle())
+        .padding(AppTheme.Spacing.sm)
+        .background(AppTheme.Colors.cardBackground)
+        .cornerRadius(AppTheme.CornerRadius.medium)
+        .shadow(
+            color: AppTheme.Shadows.small.color,
+            radius: AppTheme.Shadows.small.radius,
+            x: AppTheme.Shadows.small.x,
+            y: AppTheme.Shadows.small.y
+        )
     }
 }
 

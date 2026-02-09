@@ -12,19 +12,23 @@ struct StoryData {
             content: [
                 StoryPage(
                     text: "Luna is a happy cat. She has soft fur and big green eyes.",
-                    highlightedWords: ["happy", "cat", "soft", "green", "eyes"]
+                    highlightedWords: ["happy", "cat", "soft", "green", "eyes"],
+                    imageName: "HappyCat-1"
                 ),
                 StoryPage(
                     text: "Luna loves to play in the sun. She likes to chase butterflies in the garden.",
-                    highlightedWords: ["play", "sun", "chase", "garden"]
+                    highlightedWords: ["play", "sun", "chase", "garden"],
+                    imageName: "HappyCat-2"
                 ),
                 StoryPage(
                     text: "When Luna is tired, she takes a nap on her favorite pillow. She dreams of fish and birds.",
-                    highlightedWords: ["tired", "nap", "pillow", "dreams", "fish", "birds"]
+                    highlightedWords: ["tired", "nap", "pillow", "dreams", "fish", "birds"],
+                    imageName: "HappyCat-3"
                 ),
                 StoryPage(
                     text: "Luna is the best cat. She makes everyone smile. The end!",
-                    highlightedWords: ["best", "cat", "smile"]
+                    highlightedWords: ["best", "cat", "smile"],
+                    imageName: "HappyCat-4"
                 )
             ],
             difficulty: .easy,
@@ -38,19 +42,23 @@ struct StoryData {
             content: [
                 StoryPage(
                     text: "Today is a sunny day. Sam and his family go to the beach.",
-                    highlightedWords: ["sunny", "day", "family", "beach"]
+                    highlightedWords: ["sunny", "day", "family", "beach"],
+                    imageName: "Image1"
                 ),
                 StoryPage(
                     text: "Sam builds a big sand castle. He uses a bucket and a shovel.",
-                    highlightedWords: ["builds", "sand", "castle", "bucket", "shovel"]
+                    highlightedWords: ["builds", "sand", "castle", "bucket", "shovel"],
+                    imageName: "image2"
                 ),
                 StoryPage(
                     text: "The waves are cool and fun. Sam jumps in the water and splashes around.",
-                    highlightedWords: ["waves", "cool", "water", "jumps", "splashes"]
+                    highlightedWords: ["waves", "cool", "water", "jumps", "splashes"],
+                    imageName: "image3"
                 ),
                 StoryPage(
                     text: "At the end of the day, Sam eats ice cream. What a wonderful day!",
-                    highlightedWords: ["end", "day", "eats", "ice", "cream", "wonderful"]
+                    highlightedWords: ["end", "day", "eats", "ice", "cream", "wonderful"],
+                    imageName: "Image4"
                 )
             ],
             difficulty: .easy,
@@ -65,23 +73,28 @@ struct StoryData {
             content: [
                 StoryPage(
                     text: "Behind the old house, there was a secret garden. Nobody had visited it for many years.",
-                    highlightedWords: ["behind", "secret", "garden", "visited", "years"]
+                    highlightedWords: ["behind", "secret", "garden", "visited", "years"],
+                    imageName: "magicalImage1"
                 ),
                 StoryPage(
                     text: "One day, a curious girl named Emma found the hidden gate. She pushed it open carefully.",
-                    highlightedWords: ["curious", "hidden", "gate", "pushed", "carefully"]
+                    highlightedWords: ["curious", "hidden", "gate", "pushed", "carefully"],
+                    imageName: "magicalImage2"
                 ),
                 StoryPage(
                     text: "Inside the garden, beautiful flowers bloomed everywhere. Butterflies danced in the warm sunshine.",
-                    highlightedWords: ["beautiful", "flowers", "bloomed", "butterflies", "danced", "sunshine"]
+                    highlightedWords: ["beautiful", "flowers", "bloomed", "butterflies", "danced", "sunshine"],
+                    imageName: "magicalImage3"
                 ),
                 StoryPage(
                     text: "Emma discovered that the garden was magical. The flowers could sing and the trees could whisper stories.",
-                    highlightedWords: ["discovered", "magical", "flowers", "whisper", "stories"]
+                    highlightedWords: ["discovered", "magical", "flowers", "whisper", "stories"],
+                    imageName: "magicalImage4"
                 ),
                 StoryPage(
                     text: "Emma promised to take care of the garden. She visited every day and made many new friends.",
-                    highlightedWords: ["promised", "garden", "visited", "friends"]
+                    highlightedWords: ["promised", "garden", "visited", "friends"],
+                    imageName: "magicalImage5"
                 )
             ],
             difficulty: .medium,
@@ -95,23 +108,28 @@ struct StoryData {
             content: [
                 StoryPage(
                     text: "Beep was a small robot who lived in a busy factory. He helped make toys for children around the world.",
-                    highlightedWords: ["robot", "factory", "helped", "children", "world"]
+                    highlightedWords: ["robot", "factory", "helped", "children", "world"],
+                    imageName: "RobotImage1"
                 ),
                 StoryPage(
                     text: "One night, the power went out! All the machines stopped working. The factory was dark and quiet.",
-                    highlightedWords: ["night", "power", "machines", "stopped", "working", "factory", "quiet"]
+                    highlightedWords: ["night", "power", "machines", "stopped", "working", "factory", "quiet"],
+                    imageName: "RobotImage2"
                 ),
                 StoryPage(
                     text: "Beep was scared, but he knew he had to be brave. He used his tiny flashlight to find the problem.",
-                    highlightedWords: ["scared", "brave", "flashlight", "problem"]
+                    highlightedWords: ["scared", "brave", "flashlight", "problem"],
+                    imageName: "RobotImage3"
                 ),
                 StoryPage(
                     text: "After searching everywhere, Beep found a broken wire. He fixed it carefully with his special tools.",
-                    highlightedWords: ["searching", "everywhere", "broken", "fixed", "carefully", "special"]
+                    highlightedWords: ["searching", "everywhere", "broken", "fixed", "carefully", "special"],
+                    imageName: "RobotImage4"
                 ),
                 StoryPage(
                     text: "The lights came back on! All the other robots cheered for Beep. He was a hero!",
-                    highlightedWords: ["lights", "robots", "cheered", "hero"]
+                    highlightedWords: ["lights", "robots", "cheered", "hero"],
+                    imageName: "RobotImage5"
                 )
             ],
             difficulty: .medium,
@@ -126,23 +144,28 @@ struct StoryData {
             content: [
                 StoryPage(
                     text: "Professor Oakley had spent her entire life studying the mysterious Rainbow Mountain. Legend said that at its peak, you could find a treasure of unimaginable wonder.",
-                    highlightedWords: ["professor", "mysterious", "mountain", "legend", "treasure", "unimaginable", "wonder"]
+                    highlightedWords: ["professor", "mysterious", "mountain", "legend", "treasure", "unimaginable", "wonder"],
+                    imageName: "RainbowImage 1"
                 ),
                 StoryPage(
                     text: "She assembled a team of brave explorers for the expedition. They prepared their equipment carefully, knowing the journey would be challenging and unpredictable.",
-                    highlightedWords: ["assembled", "explorers", "expedition", "equipment", "challenging", "unpredictable"]
+                    highlightedWords: ["assembled", "explorers", "expedition", "equipment", "challenging", "unpredictable"],
+                    imageName: "RainbowImage 2"
                 ),
                 StoryPage(
                     text: "As they climbed higher, the temperature dropped dramatically. The mountain seemed to change colors with every passing hour, creating a spectacular display.",
-                    highlightedWords: ["climbed", "temperature", "dramatically", "mountain", "spectacular", "display"]
+                    highlightedWords: ["climbed", "temperature", "dramatically", "mountain", "spectacular", "display"],
+                    imageName: "RainbowImage 3"
                 ),
                 StoryPage(
                     text: "After three days of difficult climbing, they finally reached the summit. What they discovered there was absolutely extraordinary.",
-                    highlightedWords: ["difficult", "climbing", "finally", "summit", "discovered", "absolutely", "extraordinary"]
+                    highlightedWords: ["difficult", "climbing", "finally", "summit", "discovered", "absolutely", "extraordinary"],
+                    imageName: "RainbowImage 4"
                 ),
                 StoryPage(
                     text: "The treasure was not gold or jewels. It was a magnificent view of the entire world below, painted in every color of the rainbow. The real treasure was the adventure itself!",
-                    highlightedWords: ["treasure", "magnificent", "entire", "painted", "rainbow", "adventure"]
+                    highlightedWords: ["treasure", "magnificent", "entire", "painted", "rainbow", "adventure"],
+                    imageName: "RainbowImage 5"
                 )
             ],
             difficulty: .hard,
@@ -156,23 +179,28 @@ struct StoryData {
             content: [
                 StoryPage(
                     text: "Maya was an extraordinary young inventor who dreamed of creating something that would help people communicate better. She worked in her laboratory every day.",
-                    highlightedWords: ["extraordinary", "inventor", "dreamed", "creating", "communicate", "laboratory"]
+                    highlightedWords: ["extraordinary", "inventor", "dreamed", "creating", "communicate", "laboratory"],
+                    imageName: "Image 1"
                 ),
                 StoryPage(
                     text: "Her first one hundred experiments failed miserably. But Maya refused to give up. She believed that determination was more important than immediate success.",
-                    highlightedWords: ["experiments", "miserably", "refused", "determination", "important", "immediate", "success"]
+                    highlightedWords: ["experiments", "miserably", "refused", "determination", "important", "immediate", "success"],
+                    imageName: "Image 2"
                 ),
                 StoryPage(
                     text: "One rainy afternoon, Maya accidentally discovered something incredible. By combining unexpected ingredients, she created a material that could translate any language instantly.",
-                    highlightedWords: ["accidentally", "discovered", "incredible", "combining", "unexpected", "ingredients", "translate", "instantly"]
+                    highlightedWords: ["accidentally", "discovered", "incredible", "combining", "unexpected", "ingredients", "translate", "instantly"],
+                    imageName: "Image 3"
                 ),
                 StoryPage(
                     text: "Her invention revolutionized the way people around the world understood each other. Different cultures could finally share their stories and traditions without any barriers.",
-                    highlightedWords: ["invention", "revolutionized", "understood", "cultures", "traditions", "barriers"]
+                    highlightedWords: ["invention", "revolutionized", "understood", "cultures", "traditions", "barriers"],
+                    imageName: "Image 4"
                 ),
                 StoryPage(
                     text: "Maya received many prestigious awards for her contribution to humanity. But what made her happiest was seeing children from different countries becoming friends.",
-                    highlightedWords: ["prestigious", "awards", "contribution", "humanity", "happiest", "countries", "becoming"]
+                    highlightedWords: ["prestigious", "awards", "contribution", "humanity", "happiest", "countries", "becoming"],
+                    imageName: "Image 5"
                 )
             ],
             difficulty: .hard,

@@ -7,19 +7,10 @@ struct StoryListView: View {
     
     @State private var selectedStory: Story?
     @State private var selectedDifficulty: Word.Difficulty?
+    @State private var showBreathScreen = true
     
     @ObservedObject var themeManager = ThemeManager.shared
-    @ObservedObject private var layoutMetrics = LayoutMetrics.shared
     @Environment(\.dismiss) private var dismiss
-    
-    private var storyGridColumns: [GridItem] {
-        let width = layoutMetrics.effectiveContentWidth
-        let count: Int
-        if width < 400 { count = 1 }
-        else if width < 700 { count = 2 }
-        else { count = 3 }
-        return Array(repeating: GridItem(.flexible(), spacing: AppTheme.Spacing.md), count: count)
-    }
     
     private var filteredStories: [Story] {
         if let difficulty = selectedDifficulty {
@@ -39,11 +30,16 @@ struct StoryListView: View {
     
     var body: some View {
         ZStack {
-            if !showBackButton {
+            if showBreathScreen {
+                DeepBreathView {
+                    showBreathScreen = false
+                }
+            } else if !showBackButton {
                 ThemedBackground(showDecorations: true)
                     .ignoresSafeArea()
             }
             
+            if !showBreathScreen {
             ScrollView {
                 VStack(spacing: AppTheme.Spacing.lg) {
                 // Header
@@ -61,8 +57,8 @@ struct StoryListView: View {
                 // Difficulty filter
                 difficultyFilter
                 
-                // Stories grid (adaptive columns based on width)
-                LazyVGrid(columns: storyGridColumns, spacing: AppTheme.Spacing.md) {
+                // Stories list
+                LazyVStack(spacing: AppTheme.Spacing.md) {
                     ForEach(filteredStories) { story in
                         StoryCard(story: story) {
                             selectedStory = story
@@ -74,6 +70,7 @@ struct StoryListView: View {
                 .padding(.bottom, AppTheme.Spacing.xxl)
             }
             .scrollContentBackground(.hidden)
+            }
         }
         .overlay(alignment: .topLeading) {
             if showBackButton {
@@ -170,31 +167,32 @@ struct StoryCard: View {
             AppTheme.Haptics.medium()
             onTap()
         }) {
-            HStack(spacing: AppTheme.Spacing.md) {
+            HStack(alignment: .center, spacing: AppTheme.Spacing.md) {
                 // Icon
                 ZStack {
                     RoundedRectangle(cornerRadius: AppTheme.CornerRadius.medium)
                         .fill(difficultyColor.opacity(0.2))
-                        .frame(width: DeviceLayout.scaled(70), height: DeviceLayout.scaled(70))
+                        .frame(width: DeviceLayout.scaled(56), height: DeviceLayout.scaled(56))
                     
                     Image(systemName: story.icon)
-                        .font(AppTheme.Typography.font(size: 28, weight: .semibold))
+                        .font(AppTheme.Typography.font(size: 24, weight: .semibold))
                         .foregroundColor(difficultyColor)
                 }
                 
-                // Content
-                VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                // Content - takes remaining space
+                VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
                     Text(story.title)
-                        .font(AppTheme.Typography.heading(18))
+                        .font(AppTheme.Typography.heading(17))
                         .foregroundColor(AppTheme.Colors.textPrimary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.75)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.8)
+                        .multilineTextAlignment(.leading)
                     
                     Text(story.subtitle)
                         .font(AppTheme.Typography.caption())
                         .foregroundColor(AppTheme.Colors.textSecondary)
                         .lineLimit(2)
-                        .minimumScaleFactor(0.8)
+                        .minimumScaleFactor(0.85)
                     
                     HStack(spacing: AppTheme.Spacing.sm) {
                         DifficultyBadge(level: difficultyLevel(for: story.difficulty))
@@ -202,10 +200,11 @@ struct StoryCard: View {
                         Text("\(story.pageCount) pages")
                             .font(AppTheme.Typography.caption())
                             .foregroundColor(AppTheme.Colors.textMuted)
+                            .lineLimit(1)
                     }
+                    .fixedSize(horizontal: false, vertical: true)
                 }
-                
-                Spacer()
+                .frame(maxWidth: .infinity, alignment: .leading)
                 
                 Image(systemName: "chevron.right")
                     .font(AppTheme.Typography.font(size: 14, weight: .semibold))
@@ -244,6 +243,7 @@ struct StoryReadingView: View {
     @State private var currentPageIndex = 0
     @State private var showCompletion = false
     @State private var pageTransitionDirection: Edge = .trailing
+    @State private var showBreathScreen = true
     
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -260,15 +260,20 @@ struct StoryReadingView: View {
     
     var body: some View {
         ZStack {
-            ThemedBackground(showDecorations: true)
-                .ignoresSafeArea()
-            
-            VStack(spacing: 0) {
-                // Header
-                storyHeader
+            if showBreathScreen {
+                DeepBreathView {
+                    showBreathScreen = false
+                }
+            } else {
+                ThemedBackground(showDecorations: true)
+                    .ignoresSafeArea()
                 
-                // Content
-                if showCompletion {
+                VStack(spacing: 0) {
+                    // Header
+                    storyHeader
+                    
+                    // Content
+                    if showCompletion {
                     completionView
                         .transition(.opacity.combined(with: .scale(scale: 0.95)))
                 } else if currentPage != nil {
@@ -287,6 +292,7 @@ struct StoryReadingView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .animation(reduceMotion ? nil : AppTheme.Animation.standard, value: currentPageIndex)
             .animation(reduceMotion ? nil : AppTheme.Animation.standard, value: showCompletion)
+            }
         }
     }
     
@@ -385,16 +391,14 @@ struct StoryReadingView: View {
             
             // Page content with safe unwrapping
             if let page = currentPage {
-                ScrollView(.vertical, showsIndicators: true) {
-                    VStack(spacing: AppTheme.Spacing.lg) {
-                        // Page image above story text
+                VStack(spacing: 0) {
+                    // Page image - expands to fill available space (bigger)
+                    Group {
                         if let imageName = page.imageName {
                             Image(imageName)
                                 .resizable()
-                                .aspectRatio(contentMode: .fill)
-                                .frame(maxWidth: .infinity)
-                                .frame(height: DeviceLayout.scaled(200))
-                                .clipped()
+                                .aspectRatio(contentMode: .fit)
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
                                 .cornerRadius(AppTheme.CornerRadius.large)
                                 .shadow(
                                     color: AppTheme.Shadows.small.color,
@@ -412,8 +416,12 @@ struct StoryReadingView: View {
                                         .foregroundColor(themeManager.colors.textMuted)
                                 )
                         }
-                        
-                        // Story text with tappable words
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .padding(.horizontal, AppTheme.Spacing.lg)
+                    
+                    // Story text and hint - anchored at bottom
+                    VStack(spacing: AppTheme.Spacing.md) {
                         FlowingText(
                             text: page.text,
                             highlightedWords: page.highlightedWords
@@ -431,7 +439,6 @@ struct StoryReadingView: View {
                             y: AppTheme.Shadows.small.y
                         )
                         
-                        // Hint
                         if !page.highlightedWords.isEmpty {
                             HStack(spacing: AppTheme.Spacing.xs) {
                                 Image(systemName: "hand.tap.fill")
@@ -443,7 +450,7 @@ struct StoryReadingView: View {
                         }
                     }
                     .padding(.horizontal, AppTheme.Spacing.lg)
-                    .padding(.bottom, AppTheme.Spacing.lg)
+                    .padding(.top, AppTheme.Spacing.lg)
                 }
                 .frame(maxHeight: .infinity)
             }

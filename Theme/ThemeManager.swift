@@ -6,6 +6,7 @@ enum AppThemeType: String, CaseIterable, Identifiable {
     case candy = "Candy Land"
     case rainbow = "Rainbow World"
     case jungle = "Jungle Safari"
+    case space = "Space Explorer"
     
     var id: String { rawValue }
     
@@ -14,6 +15,7 @@ enum AppThemeType: String, CaseIterable, Identifiable {
         case .candy: return "heart.fill"
         case .rainbow: return "sparkles"
         case .jungle: return "pawprint.fill"
+        case .space: return "moon.stars.fill"
         }
     }
     
@@ -22,6 +24,7 @@ enum AppThemeType: String, CaseIterable, Identifiable {
         case .candy: return "Sweet treats and colorful fun!"
         case .rainbow: return "Bright colors everywhere!"
         case .jungle: return "Wild animals and adventure!"
+        case .space: return "Stars, planets, and cosmic adventure!"
         }
     }
 }
@@ -80,6 +83,8 @@ final class ThemeManager: ObservableObject {
             return rainbowColors
         case .jungle:
             return jungleColors
+        case .space:
+            return spaceColors
         }
     }
     
@@ -178,6 +183,40 @@ final class ThemeManager: ObservableObject {
             textPrimary: Color(hex: "2F4F4F"),  // Dark slate gray
             textSecondary: Color(hex: "556B2F"),  // Olive drab
             textMuted: Color(hex: "8FBC8F"),
+            streak: Color(hex: "FF6B35"),
+            gold: Color(hex: "FFD700"),
+            silver: Color(hex: "C0C0C0"),
+            bronze: Color(hex: "CD7F32")
+        )
+    }
+    
+    // MARK: - Space Explorer Theme Colors (Cosmic & Mysterious)
+    private var spaceColors: ThemeColors {
+        ThemeColors(
+            background: Color(hex: "0A0E27"),       // Deep space
+            backgroundGradient: [Color(hex: "0A0E27"), Color(hex: "1A1F3A"), Color(hex: "2D1B4E")],
+            cardBackground: Color(hex: "1E2642"),
+            secondaryBackground: Color(hex: "162044"),
+            primary: Color(hex: "00D4FF"),          // Cyan (space suit glow)
+            primaryDark: Color(hex: "00A8CC"),
+            accent: Color(hex: "FFD700"),           // Gold (stars)
+            accentLight: Color(hex: "FFF8E7"),
+            syllableColors: [
+                Color(hex: "00D4FF"),  // Cyan
+                Color(hex: "FF6B9D"),  // Cosmic pink
+                Color(hex: "FFD700"),  // Gold
+                Color(hex: "9D4EDD"),  // Violet
+                Color(hex: "38FF9A"),  // Martian green
+                Color(hex: "00FFC8"),  // Teal
+            ],
+            success: Color(hex: "38FF9A"),
+            successLight: Color(hex: "7AFFC4"),
+            warning: Color(hex: "FFB347"),
+            error: Color(hex: "FF6B6B"),
+            errorLight: Color(hex: "FFB3B3"),
+            textPrimary: Color(hex: "FFFFFF"),
+            textSecondary: Color(hex: "B8C5D6"),
+            textMuted: Color(hex: "6B7A8F"),
             streak: Color(hex: "FF6B35"),
             gold: Color(hex: "FFD700"),
             silver: Color(hex: "C0C0C0"),
@@ -319,6 +358,8 @@ struct ThemedBackground: View {
             RainbowDecorations()
         case .jungle:
             JungleDecorations()
+        case .space:
+            SpaceDecorations()
         }
     }
 }
@@ -327,25 +368,26 @@ struct ThemedBackground: View {
 struct CandyDecorations: View {
     @State private var bounce = false
     
+    private let icons = ["heart.fill", "star.fill", "circle.fill", "sparkle"]
+    private let candyColors: [Color] = [Color(hex: "FF69B4"), Color(hex: "FFD700"), Color(hex: "FF6B6B"), Color(hex: "AA96DA"), Color(hex: "4ECDC4")]
+    
     var body: some View {
         GeometryReader { geometry in
+            let w = geometry.size.width
+            let h = geometry.size.height
             ZStack {
-                // Floating candies (hearts, stars, circles)
+                // Floating candies with deterministic positions
                 ForEach(0..<12, id: \.self) { index in
-                    let icons = ["heart.fill", "star.fill", "circle.fill", "sparkle"]
-                    let colors: [Color] = [Color(hex: "FF69B4"), Color(hex: "FFD700"), Color(hex: "FF6B6B"), Color(hex: "AA96DA"), Color(hex: "4ECDC4")]
-                    
+                    let x = 40 + CGFloat(index % 4) * (w - 80) / 3
+                    let y = 80 + CGFloat(index / 4) * (h - 180) / 2
                     Image(systemName: icons[index % icons.count])
-                        .font(AppTheme.Typography.font(size: CGFloat.random(in: 14...24), weight: .regular))
-                        .foregroundColor(colors[index % colors.count].opacity(0.4))
-                        .offset(y: bounce ? -5 : 5)
-                        .position(
-                            x: CGFloat.random(in: 30...max(31, geometry.size.width - 30)),
-                            y: CGFloat.random(in: 50...max(51, geometry.size.height - 100))
-                        )
+                        .font(AppTheme.Typography.font(size: 14 + CGFloat(index % 3) * 4, weight: .regular))
+                        .foregroundColor(candyColors[index % candyColors.count].opacity(0.5))
+                        .offset(y: bounce ? -18 : 18)
+                        .position(x: x, y: y)
                 }
                 
-                // Big lollipop
+                // Big lollipop - subtle pulse
                 Circle()
                     .fill(
                         RadialGradient(
@@ -356,21 +398,20 @@ struct CandyDecorations: View {
                         )
                     )
                     .frame(width: DeviceLayout.scaled(50), height: DeviceLayout.scaled(50))
-                    .position(x: geometry.size.width - DeviceLayout.scaled(45), y: DeviceLayout.scaled(80))
+                    .scaleEffect(bounce ? 1.05 : 0.95)
+                    .position(x: w - DeviceLayout.scaled(45), y: DeviceLayout.scaled(80))
                     .opacity(0.6)
                 
-                // Cupcake
+                // Cupcake - gentle float
                 Image(systemName: "birthday.cake.fill")
                     .font(AppTheme.Typography.font(size: 40, weight: .regular))
                     .foregroundColor(Color(hex: "FFB6C1").opacity(0.5))
-                    .position(x: DeviceLayout.scaled(45), y: geometry.size.height - DeviceLayout.scaled(100))
+                    .offset(y: bounce ? -8 : 8)
+                    .position(x: DeviceLayout.scaled(45), y: h - DeviceLayout.scaled(100))
             }
         }
-        .onAppear {
-            withAnimation(.easeInOut(duration: 1.5).repeatForever(autoreverses: true)) {
-                bounce.toggle()
-            }
-        }
+        .animation(.easeInOut(duration: 3.0).repeatForever(autoreverses: true), value: bounce)
+        .onAppear { bounce = true }
     }
 }
 
@@ -378,47 +419,48 @@ struct CandyDecorations: View {
 struct RainbowDecorations: View {
     @State private var sparkle = false
     
+    private let rainbowColors: [Color] = [Color(hex: "FF6B6B"), Color(hex: "FFA94D"), Color(hex: "FFE66D"), Color(hex: "69DB7C"), Color(hex: "74C0FC"), Color(hex: "DA77F2")]
+    
     var body: some View {
         GeometryReader { geometry in
+            let w = geometry.size.width
+            let h = geometry.size.height
             ZStack {
                 // Rainbow arc at top
                 RainbowArc()
                     .stroke(lineWidth: DeviceLayout.scaled(8))
                     .frame(width: DeviceLayout.scaled(200), height: DeviceLayout.scaled(100))
-                    .position(x: geometry.size.width - DeviceLayout.scaled(100), y: DeviceLayout.scaled(60))
+                    .position(x: w - DeviceLayout.scaled(100), y: DeviceLayout.scaled(60))
                     .opacity(0.4)
                 
-                // Sparkles everywhere
+                // Sparkles with deterministic positions - scale and opacity pulse
                 ForEach(0..<15, id: \.self) { index in
-                    let colors: [Color] = [Color(hex: "FF6B6B"), Color(hex: "FFA94D"), Color(hex: "FFE66D"), Color(hex: "69DB7C"), Color(hex: "74C0FC"), Color(hex: "DA77F2")]
-                    
+                    let x = 30 + CGFloat(index % 5) * (w - 60) / 4
+                    let y = 100 + CGFloat(index / 5) * (h - 200) / 2
                     Image(systemName: "sparkle")
-                        .font(AppTheme.Typography.font(size: CGFloat.random(in: 12...22), weight: .regular))
-                        .foregroundColor(colors[index % colors.count].opacity(sparkle ? 0.6 : 0.3))
-                        .position(
-                            x: CGFloat.random(in: 20...max(21, geometry.size.width - 20)),
-                            y: CGFloat.random(in: 80...max(81, geometry.size.height - 80))
-                        )
+                        .font(AppTheme.Typography.font(size: 14 + CGFloat(index % 3) * 4, weight: .regular))
+                        .foregroundColor(rainbowColors[index % rainbowColors.count].opacity(sparkle ? 0.85 : 0.25))
+                        .scaleEffect(sparkle ? 1.2 : 0.9)
+                        .position(x: x, y: y)
                 }
                 
-                // Sun
+                // Sun - gentle pulse
                 Image(systemName: "sun.max.fill")
                     .font(AppTheme.Typography.font(size: 50, weight: .regular))
                     .foregroundColor(Color(hex: "FFD93D").opacity(0.5))
+                    .scaleEffect(sparkle ? 1.08 : 0.95)
                     .position(x: DeviceLayout.scaled(50), y: DeviceLayout.scaled(70))
                 
-                // Cloud
+                // Cloud - subtle float
                 Image(systemName: "cloud.fill")
                     .font(AppTheme.Typography.font(size: 35, weight: .regular))
                     .foregroundColor(Color.white.opacity(0.7))
-                    .position(x: geometry.size.width - DeviceLayout.scaled(60), y: geometry.size.height - DeviceLayout.scaled(120))
+                    .offset(x: sparkle ? 6 : -6)
+                    .position(x: w - DeviceLayout.scaled(60), y: h - DeviceLayout.scaled(120))
             }
         }
-        .onAppear {
-            withAnimation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true)) {
-                sparkle.toggle()
-            }
-        }
+        .animation(.easeInOut(duration: 2.5).repeatForever(autoreverses: true), value: sparkle)
+        .onAppear { sparkle = true }
     }
 }
 
@@ -442,6 +484,59 @@ extension RainbowArc {
             self.stroke(Color(hex: "69DB7C"), lineWidth: lineWidth).offset(y: offset * 3)
             self.stroke(Color(hex: "74C0FC"), lineWidth: lineWidth).offset(y: offset * 4)
             self.stroke(Color(hex: "DA77F2"), lineWidth: lineWidth).offset(y: offset * 5)
+        }
+    }
+}
+
+// MARK: - Space Explorer Decorations
+struct SpaceDecorations: View {
+    @State private var twinkle = false
+    
+    var body: some View {
+        GeometryReader { geometry in
+            ZStack {
+                // Stars (scattered)
+                ForEach(0..<30, id: \.self) { index in
+                    Circle()
+                        .fill(Color.white.opacity(twinkle ? 0.9 : 0.4))
+                        .frame(width: CGFloat.random(in: 2...4), height: CGFloat.random(in: 2...4))
+                        .position(
+                            x: CGFloat.random(in: 0...max(1, geometry.size.width)),
+                            y: CGFloat.random(in: 0...max(1, geometry.size.height))
+                        )
+                }
+                
+                // Large decorative elements
+                Image(systemName: "moon.stars.fill")
+                    .font(AppTheme.Typography.font(size: 45, weight: .regular))
+                    .foregroundColor(Color(hex: "FFD700").opacity(0.5))
+                    .position(x: geometry.size.width - DeviceLayout.scaled(55), y: DeviceLayout.scaled(80))
+                
+                Image(systemName: "sparkle")
+                    .font(AppTheme.Typography.font(size: 28, weight: .regular))
+                    .foregroundColor(Color(hex: "00D4FF").opacity(0.6))
+                    .position(x: DeviceLayout.scaled(50), y: DeviceLayout.scaled(90))
+                
+                Image(systemName: "cloud.moon.fill")
+                    .font(AppTheme.Typography.font(size: 35, weight: .regular))
+                    .foregroundColor(Color(hex: "9D4EDD").opacity(0.4))
+                    .position(x: geometry.size.width - DeviceLayout.scaled(80), y: geometry.size.height - DeviceLayout.scaled(120))
+                
+                Image(systemName: "star.fill")
+                    .font(AppTheme.Typography.font(size: 22, weight: .regular))
+                    .foregroundColor(Color(hex: "FF6B9D").opacity(0.5))
+                    .position(x: DeviceLayout.scaled(70), y: geometry.size.height - DeviceLayout.scaled(180))
+                
+                Image(systemName: "bolt.fill")
+                    .font(AppTheme.Typography.font(size: 20, weight: .regular))
+                    .foregroundColor(Color(hex: "00FFC8").opacity(0.4))
+                    .position(x: geometry.size.width - DeviceLayout.scaled(45), y: geometry.size.height - DeviceLayout.scaled(90))
+            }
+        }
+        .onAppear {
+            withAnimation(.easeInOut(duration: 4.0).repeatForever(autoreverses: true)) {
+                twinkle.toggle()
+            }
         }
     }
 }
@@ -492,7 +587,7 @@ struct JungleDecorations: View {
             }
         }
         .onAppear {
-            withAnimation(.easeInOut(duration: 2.5).repeatForever(autoreverses: true)) {
+            withAnimation(.easeInOut(duration: 5.0).repeatForever(autoreverses: true)) {
                 sway.toggle()
             }
         }
@@ -581,6 +676,30 @@ struct ThemePreviewCard: View {
                 silver: Color(hex: "C0C0C0"),
                 bronze: Color(hex: "CD7F32")
             )
+        case .space:
+            return ThemeColors(
+                background: Color(hex: "0A0E27"),
+                backgroundGradient: [Color(hex: "0A0E27"), Color(hex: "1A1F3A"), Color(hex: "2D1B4E")],
+                cardBackground: Color(hex: "1E2642"),
+                secondaryBackground: Color(hex: "162044"),
+                primary: Color(hex: "00D4FF"),
+                primaryDark: Color(hex: "00A8CC"),
+                accent: Color(hex: "FFD700"),
+                accentLight: Color(hex: "FFF8E7"),
+                syllableColors: [Color(hex: "00D4FF"), Color(hex: "FF6B9D"), Color(hex: "FFD700")],
+                success: Color(hex: "38FF9A"),
+                successLight: Color(hex: "7AFFC4"),
+                warning: Color(hex: "FFB347"),
+                error: Color(hex: "FF6B6B"),
+                errorLight: Color(hex: "FFB3B3"),
+                textPrimary: Color(hex: "FFFFFF"),
+                textSecondary: Color(hex: "B8C5D6"),
+                textMuted: Color(hex: "6B7A8F"),
+                streak: Color(hex: "FF6B35"),
+                gold: Color(hex: "FFD700"),
+                silver: Color(hex: "C0C0C0"),
+                bronze: Color(hex: "CD7F32")
+            )
         }
     }
     
@@ -633,6 +752,6 @@ struct ThemePreviewCard: View {
                 }
             }
         }
-        .buttonStyle(PlainButtonStyle())
+        .buttonStyle(FeedbackPlainButtonStyle())
     }
 }

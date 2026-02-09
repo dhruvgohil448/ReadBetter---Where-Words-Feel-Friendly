@@ -44,11 +44,6 @@ struct ContentView: View {
         }
     }
     
-    /// Extra horizontal padding when dyslexia mode on iPhone (wider fonts need margin to avoid clipping)
-    private var edgePadding: CGFloat {
-        dyslexiaManager.isEnabled && !DeviceLayout.isPad ? 16 : 0
-    }
-    
     var body: some View {
         GeometryReader { geometry in
             Group {
@@ -58,7 +53,6 @@ struct ContentView: View {
                     mainAppView
                 }
             }
-            .padding(.horizontal, edgePadding)
             .onAppear {
                 layoutMetrics.update(size: geometry.size)
             }
@@ -181,7 +175,6 @@ struct ContentView: View {
                 ProgressView()
             }
         }
-        .id("\(selectedTab.rawValue)-\(dyslexiaManager.isEnabled)")
         .transition(AppTheme.Transition.tabSwitch)
         .animation(navAnimation, value: selectedTab)
     }
@@ -202,7 +195,7 @@ struct ContentView: View {
                 }
             }
         }
-        .padding(.horizontal, dyslexiaManager.isEnabled && !DeviceLayout.isPad ? AppTheme.Spacing.md : AppTheme.Spacing.sm)
+        .padding(.horizontal, AppTheme.Spacing.sm)
         .padding(.top, DeviceLayout.isPad ? AppTheme.Spacing.sm : 4)
         .padding(.bottom, DeviceLayout.isPad ? AppTheme.Spacing.md : 6)
         .background(
@@ -266,7 +259,7 @@ struct TabBarButton: View {
             }
             .frame(maxWidth: .infinity)
         }
-        .buttonStyle(PlainButtonStyle())
+        .buttonStyle(FeedbackPlainButtonStyle())
         .accessibilityLabel(tab.rawValue)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }

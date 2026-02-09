@@ -7,6 +7,7 @@ struct HomeView: View {
     
     @StateObject private var progress = UserProgress.shared
     @ObservedObject private var themeManager = ThemeManager.shared
+    @ObservedObject private var dyslexiaManager = DyslexiaManager.shared
     
     @State private var showSettings = false
     @State private var animateCards = false
@@ -75,7 +76,7 @@ struct HomeView: View {
                 }) {
                     StreakIndicator(streak: progress.currentStreak)
                 }
-                .buttonStyle(PlainButtonStyle())
+                .buttonStyle(FeedbackPlainButtonStyle())
                 .accessibilityLabel("View progress")
                 
                 Spacer()
@@ -315,6 +316,7 @@ struct HomeView: View {
             .background(themeManager.colors.cardBackground.opacity(0.9))
             .cornerRadius(AppTheme.CornerRadius.large)
         }
+        .id(dyslexiaManager.isEnabled)
         .opacity(animateCards ? 1 : 0)
     }
     
@@ -377,7 +379,7 @@ struct MiniStatCard: View {
             Button(action: action) {
                 content
             }
-            .buttonStyle(PlainButtonStyle())
+            .buttonStyle(FeedbackPlainButtonStyle())
         } else {
             content
         }
@@ -390,6 +392,7 @@ struct TipRow: View {
     let text: String
     
     @ObservedObject var themeManager = ThemeManager.shared
+    @ObservedObject private var dyslexiaManager = DyslexiaManager.shared
     
     var body: some View {
         HStack(spacing: AppTheme.Spacing.md) {

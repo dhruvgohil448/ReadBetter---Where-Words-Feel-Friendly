@@ -470,13 +470,15 @@ struct DifficultyBadge: View {
     
     var body: some View {
         Text(level.rawValue)
-            .font(AppTheme.Typography.caption())
+            .font(AppTheme.Typography.font(size: 13, weight: .semibold))
             .foregroundColor(levelColor)
+            .lineLimit(1)
+            .fixedSize(horizontal: true, vertical: false)
             .padding(.horizontal, AppTheme.Spacing.sm)
             .padding(.vertical, AppTheme.Spacing.xs)
             .background(
                 Capsule()
-                    .fill(levelColor.opacity(0.15))
+                    .fill(levelColor.opacity(0.2))
             )
     }
 }
