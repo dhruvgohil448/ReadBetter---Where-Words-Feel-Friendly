@@ -99,15 +99,15 @@ struct OnboardingView: View {
         VStack(spacing: AppTheme.Spacing.xl) {
             Spacer()
             
-            // Icon
+            // Icon - scaled for iPad
             ZStack {
                 Circle()
                     .fill(page.color.opacity(0.15))
-                    .frame(width: 160, height: 160)
+                    .frame(width: DeviceLayout.scaled(160), height: DeviceLayout.scaled(160))
                 
                 Circle()
                     .fill(page.color.opacity(0.25))
-                    .frame(width: 120, height: 120)
+                    .frame(width: DeviceLayout.scaled(120), height: DeviceLayout.scaled(120))
                 
                 Image(systemName: page.icon)
                     .font(AppTheme.Typography.font(size: 50, weight: .semibold))
@@ -146,6 +146,7 @@ struct OnboardingView: View {
             .padding(AppTheme.Spacing.lg)
             .background(AppTheme.Colors.cardBackground)
             .cornerRadius(AppTheme.CornerRadius.large)
+            .cardBorder(cornerRadius: AppTheme.CornerRadius.large)
             .padding(.horizontal, AppTheme.Spacing.xl)
             
             Spacer()
@@ -156,12 +157,12 @@ struct OnboardingView: View {
     // MARK: - Bottom Section
     private var bottomSection: some View {
         VStack(spacing: AppTheme.Spacing.lg) {
-            // Page indicator
+            // Page indicator - scaled for iPad
             HStack(spacing: AppTheme.Spacing.sm) {
                 ForEach(0..<pages.count, id: \.self) { index in
                     Circle()
-                        .fill(index == currentPage && currentPage < pages.count ? pages[currentPage].color : AppTheme.Colors.textMuted.opacity(0.3))
-                        .frame(width: index == currentPage ? 10 : 8, height: index == currentPage ? 10 : 8)
+                        .fill(index == currentPage ? pages[currentPage].color : AppTheme.Colors.textMuted.opacity(0.3))
+                        .frame(width: DeviceLayout.scaled(index == currentPage ? 10 : 8), height: DeviceLayout.scaled(index == currentPage ? 10 : 8))
                         .animation(reduceMotion ? nil : AppTheme.Animation.quick, value: currentPage)
                 }
             }

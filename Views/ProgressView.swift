@@ -48,7 +48,7 @@ struct ProgressView: View {
                 // Badges section
                 badgesSection
                 }
-                .padding(.horizontal, AppTheme.Spacing.md)
+                .padding(.horizontal, AppTheme.Spacing.contentHorizontal)
                 .padding(.vertical, AppTheme.Spacing.md)
             }
             .scrollContentBackground(.hidden)
@@ -62,8 +62,8 @@ struct ProgressView: View {
                         dismiss()
                     }
                 }
-                .padding(.top, AppTheme.Spacing.sm)
-                .padding(.leading, AppTheme.Spacing.sm)
+                .padding(.top, DeviceLayout.isPad ? AppTheme.Spacing.md : AppTheme.Spacing.sm)
+                .padding(.leading, AppTheme.Spacing.md)
             }
         }
         .toolbar(.hidden, for: .navigationBar)
@@ -131,7 +131,7 @@ struct ProgressView: View {
                 VStack(spacing: AppTheme.Spacing.sm) {
                     HStack(spacing: AppTheme.Spacing.sm) {
                         Image(systemName: progress.currentStreak > 0 ? "flame.fill" : "flame")
-                            .font(AppTheme.Typography.font(size: 40, weight: .semibold))
+                            .font(AppTheme.Typography.font(size: 44 * AppTheme.Icons.scale, weight: .semibold))
                             .foregroundColor(progress.currentStreak > 0 ? AppTheme.Colors.streak : AppTheme.Colors.textMuted)
                         
                         Text("\(progress.currentStreak)")
@@ -165,6 +165,7 @@ struct ProgressView: View {
                 RoundedRectangle(cornerRadius: AppTheme.CornerRadius.large)
                     .fill(progress.currentStreak > 0 ? AppTheme.Colors.streak.opacity(0.1) : AppTheme.Colors.secondaryBackground)
             )
+            .cardBorder(cornerRadius: AppTheme.CornerRadius.large)
         }
     }
     
@@ -226,7 +227,7 @@ struct StatCard: View {
     var body: some View {
         VStack(spacing: AppTheme.Spacing.sm) {
             Image(systemName: icon)
-                .font(AppTheme.Typography.font(size: 24, weight: .regular))
+                .font(AppTheme.Typography.font(size: 26 * AppTheme.Icons.scale, weight: .regular))
                 .foregroundColor(color)
             
             Text(value)
@@ -241,6 +242,7 @@ struct StatCard: View {
         .padding(AppTheme.Spacing.md)
         .background(AppTheme.Colors.cardBackground)
         .cornerRadius(AppTheme.CornerRadius.large)
+        .cardBorder(cornerRadius: AppTheme.CornerRadius.large)
         .shadow(
             color: AppTheme.Shadows.small.color,
             radius: AppTheme.Shadows.small.radius,
@@ -267,7 +269,7 @@ struct BadgeCard: View {
                         .frame(width: DeviceLayout.scaled(60), height: DeviceLayout.scaled(60))
                     
                     Image(systemName: badge.icon)
-                        .font(AppTheme.Typography.font(size: 24, weight: .semibold))
+                        .font(AppTheme.Typography.font(size: 26 * AppTheme.Icons.scale, weight: .semibold))
                         .foregroundColor(badge.isUnlocked ? AppTheme.Colors.gold : AppTheme.Colors.textMuted)
                 }
                 
@@ -281,6 +283,7 @@ struct BadgeCard: View {
             .padding(AppTheme.Spacing.sm)
             .background(AppTheme.Colors.cardBackground)
             .cornerRadius(AppTheme.CornerRadius.medium)
+            .cardBorder(cornerRadius: AppTheme.CornerRadius.medium)
             .opacity(badge.isUnlocked ? 1.0 : 0.6)
         }
         .buttonStyle(ScaleButtonStyle())
@@ -302,7 +305,7 @@ struct BadgeDetailView: View {
                     .frame(width: DeviceLayout.scaled(100), height: DeviceLayout.scaled(100))
                 
                 Image(systemName: badge.icon)
-                    .font(AppTheme.Typography.font(size: 44, weight: .semibold))
+                    .font(AppTheme.Typography.font(size: 48 * AppTheme.Icons.scale, weight: .semibold))
                     .foregroundColor(badge.isUnlocked ? AppTheme.Colors.gold : AppTheme.Colors.textMuted)
             }
             
@@ -321,6 +324,7 @@ struct BadgeDetailView: View {
             // Requirement
             HStack(spacing: AppTheme.Spacing.xs) {
                 Image(systemName: badge.isUnlocked ? "checkmark.circle.fill" : "circle")
+                    .font(AppTheme.Typography.font(size: 22 * AppTheme.Icons.scale, weight: .medium))
                     .foregroundColor(badge.isUnlocked ? AppTheme.Colors.success : AppTheme.Colors.textMuted)
                 
                 Text(badge.requirement.description)
@@ -330,6 +334,7 @@ struct BadgeDetailView: View {
             .padding(AppTheme.Spacing.md)
             .background(AppTheme.Colors.secondaryBackground)
             .cornerRadius(AppTheme.CornerRadius.medium)
+            .cardBorder(cornerRadius: AppTheme.CornerRadius.medium)
             
             if badge.isUnlocked, let date = badge.unlockedDate {
                 Text("Unlocked on \(date.formatted(date: .abbreviated, time: .omitted))")
@@ -390,7 +395,7 @@ struct BadgeUnlockOverlay: View {
                         .scaleEffect(isAnimating ? 1.0 : 0.5)
                     
                     Image(systemName: badge.icon)
-                        .font(AppTheme.Typography.font(size: 44, weight: .bold))
+                        .font(AppTheme.Typography.font(size: 48 * AppTheme.Icons.scale, weight: .bold))
                         .foregroundColor(AppTheme.Colors.gold)
                         .scaleEffect(isAnimating ? 1.0 : 0.3)
                 }
@@ -418,7 +423,6 @@ struct BadgeUnlockOverlay: View {
             .padding(AppTheme.Spacing.xl)
         }
         .onAppear {
-            AppTheme.Haptics.success()
             withAnimation(AppTheme.Animation.bouncy) {
                 isAnimating = true
             }

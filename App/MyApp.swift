@@ -44,9 +44,7 @@ struct ReadBetterApp: App {
         tabBarAppearance.backgroundColor = UIColor(colors.cardBackground)
         
         UITabBar.appearance().standardAppearance = tabBarAppearance
-        if #available(iOS 15.0, *) {
-            UITabBar.appearance().scrollEdgeAppearance = tabBarAppearance
-        }
+        UITabBar.appearance().scrollEdgeAppearance = tabBarAppearance
         
         // Page control appearance (for stories)
         UIPageControl.appearance().currentPageIndicatorTintColor = UIColor(colors.primary)

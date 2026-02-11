@@ -143,6 +143,8 @@ class UserProgress: ObservableObject {
     @AppStorage("lastReadDate") var lastReadDateString: String = ""
     @AppStorage("unlockedBadgeIds") var unlockedBadgeIdsString: String = ""
     
+    private static let dateFormatter = ISO8601DateFormatter()
+    
     @Published var showingBadgeUnlock: Badge? = nil
     @Published var showingPointsAnimation: Int = 0
     
@@ -176,11 +178,11 @@ class UserProgress: ObservableObject {
     var lastReadDate: Date? {
         get {
             guard !lastReadDateString.isEmpty else { return nil }
-            return ISO8601DateFormatter().date(from: lastReadDateString)
+            return Self.dateFormatter.date(from: lastReadDateString)
         }
         set {
             if let date = newValue {
-                lastReadDateString = ISO8601DateFormatter().string(from: date)
+                lastReadDateString = Self.dateFormatter.string(from: date)
             } else {
                 lastReadDateString = ""
             }
@@ -244,8 +246,9 @@ class UserProgress: ObservableObject {
         totalPoints += earnedPoints
         showingPointsAnimation = earnedPoints
         
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-            self.showingPointsAnimation = 0
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            showingPointsAnimation = 0
         }
         
         checkBadges()
@@ -315,10 +318,7 @@ class UserProgress: ObservableObject {
         var unlockedBadge = badge
         unlockedBadge.isUnlocked = true
         unlockedBadge.unlockedDate = Date()
-        
-        DispatchQueue.main.async {
-            self.showingBadgeUnlock = unlockedBadge
-        }
+        showingBadgeUnlock = unlockedBadge
     }
     
     // MARK: - Reset (for testing)
@@ -401,15 +401,12 @@ class ReadingSession: ObservableObject {
     }
     
     func nextWord(from words: [Word]) {
-        let remainingWords = words.filter { word in
-            !wordsCompleted.contains(where: { $0.id == word.id })
-        }
-        
-        if let nextWord = remainingWords.first {
-            startWord(nextWord)
-        } else {
+        let completedIds = Set(wordsCompleted.map(\.id))
+        guard let nextWord = words.first(where: { !completedIds.contains($0.id) }) else {
             currentWord = nil
+            return
         }
+        startWord(nextWord)
     }
     
     func reset() {

@@ -103,38 +103,31 @@ final class PhoneticMatcher: @unchecked Sendable {
     }
     
     // MARK: - Simple Phonetic Encoding (Soundex-like)
+    private static let phonemeGroups: [Character: Character] = [
+        "b": "1", "f": "1", "p": "1", "v": "1",
+        "c": "2", "g": "2", "j": "2", "k": "2", "q": "2", "s": "2", "x": "2", "z": "2",
+        "d": "3", "t": "3",
+        "l": "4",
+        "m": "5", "n": "5",
+        "r": "6"
+    ]
+    
     private func toPhonetic(_ text: String) -> String {
         let chars = Array(text.lowercased())
         guard !chars.isEmpty else { return "" }
         
         var result = String(chars[0])
-        
-        // Phonetic groupings (similar sounds get same code)
-        let phonemeGroups: [Character: Character] = [
-            "b": "1", "f": "1", "p": "1", "v": "1",
-            "c": "2", "g": "2", "j": "2", "k": "2", "q": "2", "s": "2", "x": "2", "z": "2",
-            "d": "3", "t": "3",
-            "l": "4",
-            "m": "5", "n": "5",
-            "r": "6"
-        ]
-        
-        var lastCode: Character? = nil
+        var lastCode: Character?
         
         for i in 1..<chars.count {
             let char = chars[i]
-            
-            // Skip vowels and certain consonants
-            if let code = phonemeGroups[char] {
-                if code != lastCode {
-                    result.append(code)
-                    lastCode = code
-                }
+            if let code = Self.phonemeGroups[char], code != lastCode {
+                result.append(code)
+                lastCode = code
             } else {
                 lastCode = nil
             }
         }
-        
         return result
     }
     

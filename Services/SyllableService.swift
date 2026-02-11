@@ -40,12 +40,12 @@ final class SyllableService: Sendable {
     }
     
     // MARK: - Pre-defined Syllables
+    private static let wordLookup: [String: [String]] = {
+        Dictionary(uniqueKeysWithValues: WordData.allWords.map { ($0.text.lowercased(), $0.syllables) })
+    }()
+    
     private func getPredefinedSyllables(_ word: String) -> [String]? {
-        // Check in our word data first
-        if let wordModel = WordData.allWords.first(where: { $0.text.lowercased() == word }) {
-            return wordModel.syllables
-        }
-        return nil
+        Self.wordLookup[word]
     }
     
     // MARK: - Algorithmic Syllabification

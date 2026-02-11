@@ -25,7 +25,7 @@ struct SettingsView: View {
                     // About section
                     aboutSection
                 }
-                .padding(.horizontal, AppTheme.Spacing.md)
+                .padding(.horizontal, AppTheme.Spacing.contentHorizontal)
                 .padding(.bottom, AppTheme.Spacing.xxl)
             }
         }
@@ -59,6 +59,7 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
             HStack {
                 Image(systemName: "paintpalette.fill")
+                    .font(AppTheme.Typography.font(size: 22 * AppTheme.Icons.scale, weight: .medium))
                     .foregroundColor(themeManager.colors.accent)
                 Text("Choose Your Theme")
                     .font(AppTheme.Typography.heading(20))
@@ -69,8 +70,15 @@ struct SettingsView: View {
                 .font(AppTheme.Typography.body())
                 .foregroundColor(themeManager.colors.textSecondary)
             
-            // Theme cards
-            HStack(spacing: AppTheme.Spacing.md) {
+            // Theme cards - grid layout so all themes fit without horizontal scroll
+            LazyVGrid(
+                columns: [
+                    GridItem(.flexible(), spacing: AppTheme.Spacing.md),
+                    GridItem(.flexible(), spacing: AppTheme.Spacing.md),
+                    GridItem(.flexible(), spacing: AppTheme.Spacing.md)
+                ],
+                spacing: AppTheme.Spacing.md
+            ) {
                 ForEach(AppThemeType.allCases) { theme in
                     ThemePreviewCard(
                         theme: theme,
@@ -84,86 +92,102 @@ struct SettingsView: View {
                 }
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(AppTheme.Spacing.lg)
         .background(themeManager.colors.cardBackground.opacity(0.9))
         .cornerRadius(AppTheme.CornerRadius.large)
+        .cardBorder(cornerRadius: AppTheme.CornerRadius.large)
     }
     
     // MARK: - Current Theme Preview
     private var currentThemePreview: some View {
-        VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
-            HStack {
+        VStack(alignment: .leading, spacing: AppTheme.Spacing.lg) {
+            // Section header
+            HStack(spacing: AppTheme.Spacing.sm) {
                 Image(systemName: themeManager.currentTheme.icon)
+                    .font(AppTheme.Typography.font(size: 22 * AppTheme.Icons.scale, weight: .medium))
                     .foregroundColor(themeManager.colors.accent)
                 Text("Current Theme")
                     .font(AppTheme.Typography.heading(20))
                     .foregroundColor(themeManager.colors.textPrimary)
             }
             
-            VStack(spacing: AppTheme.Spacing.lg) {
-                // Theme name and description
-                VStack(spacing: AppTheme.Spacing.xs) {
-                    Text(themeManager.currentTheme.rawValue)
-                        .font(AppTheme.Typography.heading(24))
-                        .foregroundColor(themeManager.colors.textPrimary)
-                    
-                    Text(themeManager.currentTheme.description)
-                        .font(AppTheme.Typography.body())
-                        .foregroundColor(themeManager.colors.textSecondary)
+            // Theme name and description
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
+                Text(themeManager.currentTheme.rawValue)
+                    .font(AppTheme.Typography.heading(24))
+                    .foregroundColor(themeManager.colors.textPrimary)
+                Text(themeManager.currentTheme.description)
+                    .font(AppTheme.Typography.body())
+                    .foregroundColor(themeManager.colors.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            
+            Divider()
+                .background(themeManager.colors.textMuted.opacity(0.3))
+            
+            // Color palette
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
+                Text("Color Palette")
+                    .font(AppTheme.Typography.caption())
+                    .foregroundColor(themeManager.colors.textMuted)
+                HStack(spacing: AppTheme.Spacing.md) {
+                    ColorSwatch(color: themeManager.colors.primary, label: "Primary")
+                    ColorSwatch(color: themeManager.colors.accent, label: "Accent")
+                    ColorSwatch(color: themeManager.colors.success, label: "Success")
                 }
-                
-                // Color palette preview
-                VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
-                    Text("Color Palette")
-                        .font(AppTheme.Typography.caption())
-                        .foregroundColor(themeManager.colors.textMuted)
-                    
-                    HStack(spacing: AppTheme.Spacing.sm) {
-                        ColorSwatch(color: themeManager.colors.primary, label: "Primary")
-                        ColorSwatch(color: themeManager.colors.accent, label: "Accent")
-                        ColorSwatch(color: themeManager.colors.success, label: "Success")
-                    }
-                    
-                    // Syllable colors preview
-                    Text("Syllable Colors")
-                        .font(AppTheme.Typography.caption())
-                        .foregroundColor(themeManager.colors.textMuted)
-                        .padding(.top, AppTheme.Spacing.sm)
-                    
-                    HStack(spacing: AppTheme.Spacing.xs) {
-                        ForEach(0..<6, id: \.self) { index in
-                            Circle()
-                                .fill(themeManager.colors.syllableColors[index])
-                                .frame(width: 32, height: 32)
-                        }
-                    }
-                }
-                
-                // Sample word display
-                VStack(spacing: AppTheme.Spacing.sm) {
-                    Text("Sample Word")
-                        .font(AppTheme.Typography.caption())
-                        .foregroundColor(themeManager.colors.textMuted)
-                    
-                    HStack(spacing: AppTheme.Spacing.sm) {
-                        ForEach(Array(["but", "ter", "fly"].enumerated()), id: \.offset) { index, syllable in
-                            Text(syllable)
-                                .font(AppTheme.Typography.syllable(24))
-                                .foregroundColor(themeManager.colors.textPrimary)
-                                .padding(.horizontal, AppTheme.Spacing.md)
-                                .padding(.vertical, AppTheme.Spacing.sm)
-                                .background(
-                                    RoundedRectangle(cornerRadius: AppTheme.CornerRadius.medium)
-                                        .fill(themeManager.colors.syllableColors[index])
-                                )
-                        }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            
+            // Syllable colors
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
+                Text("Syllable Colors")
+                    .font(AppTheme.Typography.caption())
+                    .foregroundColor(themeManager.colors.textMuted)
+                HStack(spacing: AppTheme.Spacing.sm) {
+                    ForEach(0..<6, id: \.self) { index in
+                        Circle()
+                            .fill(themeManager.colors.syllableColors[index])
+                            .frame(width: DeviceLayout.scaled(28), height: DeviceLayout.scaled(28))
+                            .overlay(
+                                Circle()
+                                    .stroke(themeManager.colors.textMuted.opacity(0.2), lineWidth: 1)
+                            )
                     }
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            
+            Divider()
+                .background(themeManager.colors.textMuted.opacity(0.3))
+            
+            // Sample word
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
+                Text("Sample Word")
+                    .font(AppTheme.Typography.caption())
+                    .foregroundColor(themeManager.colors.textMuted)
+                HStack(spacing: AppTheme.Spacing.xs) {
+                    ForEach(Array(["but", "ter", "fly"].enumerated()), id: \.offset) { index, syllable in
+                        Text(syllable)
+                            .font(AppTheme.Typography.syllable(22))
+                            .foregroundColor(themeManager.colors.textPrimary)
+                            .padding(.horizontal, AppTheme.Spacing.sm)
+                            .padding(.vertical, AppTheme.Spacing.xs)
+                            .background(
+                                RoundedRectangle(cornerRadius: AppTheme.CornerRadius.medium)
+                                    .fill(themeManager.colors.syllableColors[index])
+                            )
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(AppTheme.Spacing.lg)
         .background(themeManager.colors.cardBackground.opacity(0.9))
         .cornerRadius(AppTheme.CornerRadius.large)
+        .cardBorder(cornerRadius: AppTheme.CornerRadius.large)
     }
     
     // MARK: - About Section
@@ -171,6 +195,7 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
             HStack {
                 Image(systemName: "info.circle.fill")
+                    .font(AppTheme.Typography.font(size: 22 * AppTheme.Icons.scale, weight: .medium))
                     .foregroundColor(themeManager.colors.primary)
                 Text("About ReadBetter")
                     .font(AppTheme.Typography.heading(20))
@@ -193,9 +218,11 @@ struct SettingsView: View {
                 .foregroundColor(themeManager.colors.textMuted)
                 .frame(maxWidth: .infinity, alignment: .center)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(AppTheme.Spacing.lg)
         .background(themeManager.colors.cardBackground.opacity(0.9))
         .cornerRadius(AppTheme.CornerRadius.large)
+        .cardBorder(cornerRadius: AppTheme.CornerRadius.large)
     }
 }
 
@@ -233,9 +260,9 @@ struct AboutRow: View {
     var body: some View {
         HStack(spacing: AppTheme.Spacing.md) {
             Image(systemName: icon)
-                .font(AppTheme.Typography.font(size: 14, weight: .regular))
+                .font(AppTheme.Typography.font(size: 18 * AppTheme.Icons.scale, weight: .regular))
                 .foregroundColor(themeManager.colors.accent)
-                .frame(width: 20)
+                .frame(width: 26)
             
             Text(text)
                 .font(AppTheme.Typography.body(14))

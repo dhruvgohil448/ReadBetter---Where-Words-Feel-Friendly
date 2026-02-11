@@ -5,10 +5,18 @@ struct DeepBreathView: View {
     var onContinue: () -> Void
     
     @ObservedObject private var themeManager = ThemeManager.shared
+    @ObservedObject private var dyslexiaManager = DyslexiaManager.shared
     @State private var breathScale: CGFloat = 0.85
-    @State private var textOpacity: Double = 0
+    @State private var countdown: Int? = 3
+    @State private var countdownScale: CGFloat = 0.5
     
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    
+    /// Smaller countdown on iPhone when dyslexia font is on so it fits and doesn’t dominate
+    private var countdownFontSize: CGFloat {
+        if !DeviceLayout.isPad && dyslexiaManager.isEnabled { return 72 }
+        return 120
+    }
     
     private let breathDuration: Double = 4.0
     
@@ -17,6 +25,7 @@ struct DeepBreathView: View {
             ThemedBackground(showDecorations: true)
                 .ignoresSafeArea()
             
+            // Take a deep breath content (always visible)
             VStack(spacing: AppTheme.Spacing.xl) {
                 Spacer()
                 
@@ -63,33 +72,48 @@ struct DeepBreathView: View {
                         .foregroundColor(themeManager.colors.textSecondary)
                         .multilineTextAlignment(.center)
                 }
-                .opacity(textOpacity)
                 
                 Spacer()
-                
-                // Continue button
-                Button(action: {
-                    AppTheme.Haptics.medium()
-                    onContinue()
-                }) {
-                    Text("I'm ready")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(PrimaryButtonStyle())
-                .padding(.horizontal, AppTheme.Spacing.xl)
-                .padding(.bottom, AppTheme.Spacing.xxl)
-                .opacity(textOpacity)
-                .accessibilityLabel("I'm ready")
-                .accessibilityHint("Continue to start practicing or reading")
             }
             .padding(.horizontal, AppTheme.Spacing.lg)
+            
+            // Countdown overlay: 3, 2, 1 (shown WITH the take a deep breath screen)
+            if let count = countdown {
+                VStack {
+                    Text("\(count)")
+                        .padding(.top, AppTheme.Spacing.xl)
+                        .font(AppTheme.Typography.font(size: countdownFontSize, weight: .bold))
+                        .foregroundColor(themeManager.colors.primary)
+                        .scaleEffect(countdownScale)
+                        .animation(reduceMotion ? nil : .easeOut(duration: 0.3), value: count)
+                        .accessibilityLabel("\(count)")
+                        .accessibilityAddTraits(.updatesFrequently)
+                    Spacer(minLength: 0)
+                }
+            }
         }
         .onAppear {
-            withAnimation(reduceMotion ? nil : AppTheme.Animation.smooth) {
-                textOpacity = 1
-            }
+            runCountdown()
+        }
+    }
+    
+    private func runCountdown() {
+        Task {
             if !reduceMotion {
                 startBreathingAnimation()
+            }
+            for count in [3, 2, 1] {
+                await MainActor.run {
+                    countdown = count
+                    countdownScale = 0.5
+                }
+                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.25)) {
+                    countdownScale = 1.2
+                }
+                try? await Task.sleep(for: .seconds(1))
+            }
+            await MainActor.run {
+                onContinue()
             }
         }
     }

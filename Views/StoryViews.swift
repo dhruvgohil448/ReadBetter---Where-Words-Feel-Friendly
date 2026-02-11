@@ -65,7 +65,7 @@ struct StoryListView: View {
                         }
                     }
                 }
-                .padding(.horizontal, AppTheme.Spacing.md)
+                .padding(.horizontal, AppTheme.Spacing.contentHorizontal)
                 }
                 .padding(.bottom, AppTheme.Spacing.xxl)
             }
@@ -81,8 +81,8 @@ struct StoryListView: View {
                         dismiss()
                     }
                 }
-                .padding(.top, AppTheme.Spacing.sm)
-                .padding(.leading, AppTheme.Spacing.sm)
+                .padding(.top, DeviceLayout.isPad ? AppTheme.Spacing.md : AppTheme.Spacing.sm)
+                .padding(.leading, AppTheme.Spacing.md)
             }
         }
         .toolbar(.hidden, for: .navigationBar)
@@ -112,7 +112,7 @@ struct StoryListView: View {
                     }
                 }
             }
-            .padding(.horizontal, AppTheme.Spacing.md)
+            .padding(.horizontal, AppTheme.Spacing.contentHorizontal)
         }
     }
 }
@@ -175,7 +175,7 @@ struct StoryCard: View {
                         .frame(width: DeviceLayout.scaled(56), height: DeviceLayout.scaled(56))
                     
                     Image(systemName: story.icon)
-                        .font(AppTheme.Typography.font(size: 24, weight: .semibold))
+                        .font(AppTheme.Typography.font(size: 26 * AppTheme.Icons.scale, weight: .semibold))
                         .foregroundColor(difficultyColor)
                 }
                 
@@ -207,12 +207,13 @@ struct StoryCard: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 
                 Image(systemName: "chevron.right")
-                    .font(AppTheme.Typography.font(size: 14, weight: .semibold))
+                    .font(AppTheme.Typography.font(size: 18 * AppTheme.Icons.scale, weight: .semibold))
                     .foregroundColor(AppTheme.Colors.textMuted)
             }
             .padding(AppTheme.Spacing.md)
             .background(AppTheme.Colors.cardBackground)
             .cornerRadius(AppTheme.CornerRadius.large)
+            .cardBorder(cornerRadius: AppTheme.CornerRadius.large)
             .shadow(
                 color: AppTheme.Shadows.medium.color,
                 radius: AppTheme.Shadows.medium.radius,
@@ -324,7 +325,7 @@ struct StoryReadingView: View {
             .padding(.horizontal, AppTheme.Spacing.xl)
             .padding(.bottom, AppTheme.Spacing.xl)
         }
-        .padding(.horizontal, AppTheme.Spacing.lg)
+        .padding(.horizontal, AppTheme.Spacing.contentHorizontalLarge)
     }
     
     // MARK: - Header
@@ -332,8 +333,10 @@ struct StoryReadingView: View {
         HStack {
             Button(action: { dismiss() }) {
                 Image(systemName: "chevron.left")
-                    .font(AppTheme.Typography.font(size: 20, weight: .semibold))
+                    .font(AppTheme.Typography.font(size: 22 * AppTheme.Icons.scale, weight: .semibold))
                     .foregroundColor(themeManager.colors.textPrimary)
+                    .frame(minWidth: DeviceLayout.scaled(44), minHeight: DeviceLayout.scaled(44))
+                    .contentShape(Rectangle())
             }
             
             Spacer()
@@ -354,13 +357,13 @@ struct StoryReadingView: View {
                 }
             }) {
                 Image(systemName: speechService.isSpeaking ? "speaker.slash.fill" : "speaker.wave.2.fill")
-                    .font(AppTheme.Typography.font(size: 20, weight: .semibold))
+                    .font(AppTheme.Typography.font(size: 24 * AppTheme.Icons.scale, weight: .semibold))
                     .foregroundColor(.white)
                     .frame(width: DeviceLayout.scaled(44), height: DeviceLayout.scaled(44))
                     .background(Circle().fill(themeManager.colors.primary))
             }
         }
-        .padding(.horizontal, AppTheme.Spacing.lg)
+        .padding(.horizontal, AppTheme.Spacing.contentHorizontalLarge)
         .padding(.top, AppTheme.Spacing.md)
     }
     
@@ -387,7 +390,7 @@ struct StoryReadingView: View {
                 }
             }
             .frame(height: 8)
-            .padding(.horizontal, AppTheme.Spacing.lg)
+            .padding(.horizontal, AppTheme.Spacing.contentHorizontalLarge)
             
             // Page content with safe unwrapping
             if let page = currentPage {
@@ -418,7 +421,7 @@ struct StoryReadingView: View {
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .padding(.horizontal, AppTheme.Spacing.lg)
+                    .padding(.horizontal, AppTheme.Spacing.contentHorizontalLarge)
                     
                     // Story text and hint - anchored at bottom
                     VStack(spacing: AppTheme.Spacing.md) {
@@ -432,6 +435,7 @@ struct StoryReadingView: View {
                         .padding(AppTheme.Spacing.lg)
                         .background(themeManager.colors.cardBackground)
                         .cornerRadius(AppTheme.CornerRadius.large)
+                        .cardBorder(cornerRadius: AppTheme.CornerRadius.large)
                         .shadow(
                             color: AppTheme.Shadows.small.color,
                             radius: AppTheme.Shadows.small.radius,
@@ -449,7 +453,7 @@ struct StoryReadingView: View {
                             }
                         }
                     }
-                    .padding(.horizontal, AppTheme.Spacing.lg)
+                    .padding(.horizontal, AppTheme.Spacing.contentHorizontalLarge)
                     .padding(.top, AppTheme.Spacing.lg)
                 }
                 .frame(maxHeight: .infinity)
@@ -503,7 +507,7 @@ struct StoryReadingView: View {
             }
             .buttonStyle(PrimaryButtonStyle())
         }
-        .padding(.horizontal, AppTheme.Spacing.lg)
+        .padding(.horizontal, AppTheme.Spacing.contentHorizontalLarge)
         .padding(.bottom, AppTheme.Spacing.xl)
     }
     
@@ -555,6 +559,7 @@ struct StoryReadingView: View {
                 .padding(AppTheme.Spacing.lg)
                 .background(themeManager.colors.cardBackground)
                 .cornerRadius(AppTheme.CornerRadius.large)
+                .cardBorder(cornerRadius: AppTheme.CornerRadius.large)
             }
             
             Spacer()
@@ -567,7 +572,7 @@ struct StoryReadingView: View {
             .padding(.horizontal, AppTheme.Spacing.xl)
             .padding(.bottom, AppTheme.Spacing.xl)
         }
-        .padding(.horizontal, AppTheme.Spacing.lg)
+        .padding(.horizontal, AppTheme.Spacing.contentHorizontalLarge)
     }
     
     // MARK: - Methods

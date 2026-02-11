@@ -88,139 +88,139 @@ final class ThemeManager: ObservableObject {
         }
     }
     
-    // MARK: - Candy Land Theme Colors (Bright & Sweet)
+    // MARK: - Candy Land Theme Colors (Bright & Sweet) — contrast-optimized
     private var candyColors: ThemeColors {
         ThemeColors(
             background: Color(hex: "FFF0F5"),  // Lavender blush
             backgroundGradient: [Color(hex: "FFB6C1"), Color(hex: "DDA0DD"), Color(hex: "87CEEB")],
             cardBackground: Color(hex: "FFFFFF"),
             secondaryBackground: Color(hex: "FFE4EC"),
-            primary: Color(hex: "FF69B4"),      // Hot pink
-            primaryDark: Color(hex: "FF1493"),  // Deep pink
-            accent: Color(hex: "FFD700"),        // Gold
-            accentLight: Color(hex: "FFFACD"),   // Lemon chiffon
+            primary: Color(hex: "C2185B"),      // Deep pink — good contrast with white text
+            primaryDark: Color(hex: "9E1449"),  // Darker pink
+            accent: Color(hex: "D49400"),       // Dark gold — readable white text
+            accentLight: Color(hex: "FFF3C4"),  // Light lemon
             syllableColors: [
-                Color(hex: "FF6B6B"),  // Bright red (strawberry)
-                Color(hex: "4ECDC4"),  // Turquoise (mint)
-                Color(hex: "FFE66D"),  // Bright yellow (lemon)
-                Color(hex: "95E1D3"),  // Mint green
-                Color(hex: "F38181"),  // Coral
-                Color(hex: "AA96DA"),  // Lavender
+                Color(hex: "C62828"),  // Strong red (strawberry)
+                Color(hex: "00897B"),  // Teal (mint)
+                Color(hex: "F9A825"),  // Amber (lemon)
+                Color(hex: "2E7D32"),  // Green (mint)
+                Color(hex: "D84315"),  // Deep orange (coral)
+                Color(hex: "6A1B9A"),  // Deep purple (lavender)
             ],
-            success: Color(hex: "7ED957"),  // Bright green
-            successLight: Color(hex: "C5F9A8"),
-            warning: Color(hex: "FFB347"),  // Orange
-            error: Color(hex: "FF6B6B"),    // Red
-            errorLight: Color(hex: "FFB3B3"),
-            textPrimary: Color(hex: "5D3A6B"),  // Purple
-            textSecondary: Color(hex: "8B5A8B"),
-            textMuted: Color(hex: "C4A8C4"),
-            streak: Color(hex: "FF6B35"),
-            gold: Color(hex: "FFD700"),
-            silver: Color(hex: "C0C0C0"),
-            bronze: Color(hex: "CD7F32")
+            success: Color(hex: "2E7D32"),     // Strong green
+            successLight: Color(hex: "C8E6C9"),
+            warning: Color(hex: "EF6C00"),     // Strong orange
+            error: Color(hex: "C62828"),       // Strong red
+            errorLight: Color(hex: "FFCDD2"),
+            textPrimary: Color(hex: "3D2247"),   // Dark purple — high contrast on white
+            textSecondary: Color(hex: "5D3D6B"), // Readable secondary
+            textMuted: Color(hex: "7D6B85"),     // Muted but readable
+            streak: Color(hex: "E65100"),
+            gold: Color(hex: "D49400"),
+            silver: Color(hex: "78909C"),
+            bronze: Color(hex: "8D6E63")
         )
     }
     
-    // MARK: - Rainbow World Theme Colors (Vibrant & Cheerful)
+    // MARK: - Rainbow World Theme Colors (Vibrant & Cheerful) — contrast-optimized
     private var rainbowColors: ThemeColors {
         ThemeColors(
             background: Color(hex: "F0F8FF"),  // Alice blue
             backgroundGradient: [Color(hex: "FFE5E5"), Color(hex: "FFFDE7"), Color(hex: "E8F5E9"), Color(hex: "E3F2FD")],
             cardBackground: Color(hex: "FFFFFF"),
             secondaryBackground: Color(hex: "FFF9C4"),
-            primary: Color(hex: "FF6F61"),      // Coral
-            primaryDark: Color(hex: "E54B4B"),  // Darker coral
-            accent: Color(hex: "00C9A7"),        // Teal
-            accentLight: Color(hex: "B2FFED"),
+            primary: Color(hex: "C62828"),      // Strong red-coral — white text contrast
+            primaryDark: Color(hex: "B71C1C"),  // Darker red
+            accent: Color(hex: "00897B"),       // Teal — white text contrast
+            accentLight: Color(hex: "B2DFDB"),
             syllableColors: [
-                Color(hex: "FF6B6B"),  // Red
-                Color(hex: "FFA94D"),  // Orange
-                Color(hex: "FFE66D"),  // Yellow
-                Color(hex: "69DB7C"),  // Green
-                Color(hex: "74C0FC"),  // Blue
-                Color(hex: "DA77F2"),  // Purple
+                Color(hex: "C62828"),  // Red
+                Color(hex: "E65100"),  // Orange
+                Color(hex: "F9A825"),  // Amber
+                Color(hex: "2E7D32"),  // Green
+                Color(hex: "1565C0"),  // Blue
+                Color(hex: "6A1B9A"),  // Purple
             ],
-            success: Color(hex: "51CF66"),  // Green
-            successLight: Color(hex: "B2F2BB"),
-            warning: Color(hex: "FFC078"),  // Orange
-            error: Color(hex: "FF6B6B"),    // Red
-            errorLight: Color(hex: "FFC9C9"),
-            textPrimary: Color(hex: "2D3436"),
-            textSecondary: Color(hex: "636E72"),
-            textMuted: Color(hex: "B2BEC3"),
-            streak: Color(hex: "FF6B35"),
-            gold: Color(hex: "FFD700"),
-            silver: Color(hex: "C0C0C0"),
-            bronze: Color(hex: "CD7F32")
+            success: Color(hex: "2E7D32"),     // Green
+            successLight: Color(hex: "C8E6C9"),
+            warning: Color(hex: "EF6C00"),     // Orange
+            error: Color(hex: "C62828"),       // Red
+            errorLight: Color(hex: "FFCDD2"),
+            textPrimary: Color(hex: "1A237E"),   // Deep indigo — high contrast
+            textSecondary: Color(hex: "37474F"), // Dark gray-blue
+            textMuted: Color(hex: "546E7A"),     // Readable muted
+            streak: Color(hex: "E65100"),
+            gold: Color(hex: "F9A825"),
+            silver: Color(hex: "78909C"),
+            bronze: Color(hex: "8D6E63")
         )
     }
     
-    // MARK: - Jungle Safari Theme Colors (Wild & Adventurous)
+    // MARK: - Jungle Safari Theme Colors (Wild & Adventurous) — contrast-optimized
     private var jungleColors: ThemeColors {
         ThemeColors(
             background: Color(hex: "F0FFF0"),  // Honeydew
             backgroundGradient: [Color(hex: "98FB98"), Color(hex: "90EE90"), Color(hex: "8FBC8F")],
             cardBackground: Color(hex: "FFFFFF"),
             secondaryBackground: Color(hex: "D4EDDA"),
-            primary: Color(hex: "2E8B57"),      // Sea green
-            primaryDark: Color(hex: "228B22"),  // Forest green
-            accent: Color(hex: "FF8C00"),        // Dark orange
-            accentLight: Color(hex: "FFDAB9"),   // Peach puff
+            primary: Color(hex: "1B5E20"),      // Forest green — white text contrast
+            primaryDark: Color(hex: "0D3D0D"),  // Dark green
+            accent: Color(hex: "E65100"),       // Dark orange — white text contrast
+            accentLight: Color(hex: "FFE0B2"),  // Light orange
             syllableColors: [
-                Color(hex: "32CD32"),  // Lime green
-                Color(hex: "FF8C00"),  // Dark orange
-                Color(hex: "FFD700"),  // Gold
-                Color(hex: "8B4513"),  // Saddle brown
-                Color(hex: "FF6347"),  // Tomato
-                Color(hex: "4169E1"),  // Royal blue
+                Color(hex: "2E7D32"),  // Green
+                Color(hex: "E65100"),  // Orange
+                Color(hex: "F9A825"),  // Amber
+                Color(hex: "5D4037"),  // Brown
+                Color(hex: "C62828"),  // Red
+                Color(hex: "1565C0"),  // Blue
             ],
-            success: Color(hex: "32CD32"),  // Lime green
-            successLight: Color(hex: "90EE90"),
-            warning: Color(hex: "FFA500"),  // Orange
-            error: Color(hex: "FF6347"),    // Tomato
-            errorLight: Color(hex: "FFA07A"),
-            textPrimary: Color(hex: "2F4F4F"),  // Dark slate gray
-            textSecondary: Color(hex: "556B2F"),  // Olive drab
-            textMuted: Color(hex: "8FBC8F"),
-            streak: Color(hex: "FF6B35"),
-            gold: Color(hex: "FFD700"),
-            silver: Color(hex: "C0C0C0"),
-            bronze: Color(hex: "CD7F32")
+            success: Color(hex: "2E7D32"),     // Green
+            successLight: Color(hex: "C8E6C9"),
+            warning: Color(hex: "EF6C00"),     // Orange
+            error: Color(hex: "C62828"),       // Red
+            errorLight: Color(hex: "FFCDD2"),
+            textPrimary: Color(hex: "1B2E1B"),   // Dark green-black — high contrast
+            textSecondary: Color(hex: "37474F"), // Dark gray
+            textMuted: Color(hex: "546E7A"),     // Readable muted
+            streak: Color(hex: "E65100"),
+            gold: Color(hex: "F9A825"),
+            silver: Color(hex: "78909C"),
+            bronze: Color(hex: "8D6E63")
         )
     }
     
-    // MARK: - Space Explorer Theme Colors (Cosmic & Mysterious)
+    // MARK: - Space Explorer Theme Colors (Cosmic & Mysterious) — contrast-optimized
     private var spaceColors: ThemeColors {
         ThemeColors(
             background: Color(hex: "0A0E27"),       // Deep space
             backgroundGradient: [Color(hex: "0A0E27"), Color(hex: "1A1F3A"), Color(hex: "2D1B4E")],
-            cardBackground: Color(hex: "1E2642"),
+            cardBackground: Color(hex: "1A2236"),   // Slightly lighter for card distinction
             secondaryBackground: Color(hex: "162044"),
-            primary: Color(hex: "00D4FF"),          // Cyan (space suit glow)
-            primaryDark: Color(hex: "00A8CC"),
-            accent: Color(hex: "FFD700"),           // Gold (stars)
-            accentLight: Color(hex: "FFF8E7"),
+            primary: Color(hex: "00ACC1"),          // Darker cyan — white text contrast
+            primaryDark: Color(hex: "00838F"),      // Deep teal
+            accent: Color(hex: "FFB300"),           // Amber gold — white text contrast
+            accentLight: Color(hex: "FFF8E1"),
             syllableColors: [
-                Color(hex: "00D4FF"),  // Cyan
-                Color(hex: "FF6B9D"),  // Cosmic pink
-                Color(hex: "FFD700"),  // Gold
-                Color(hex: "9D4EDD"),  // Violet
-                Color(hex: "38FF9A"),  // Martian green
-                Color(hex: "00FFC8"),  // Teal
+                Color(hex: "26C6DA"),  // Cyan
+                Color(hex: "EC407A"),  // Pink
+                Color(hex: "FFB300"),  // Amber
+                Color(hex: "7E57C2"),  // Violet
+                Color(hex: "26A69A"),  // Teal green
+                Color(hex: "00BFA5"),  // Teal
             ],
-            success: Color(hex: "38FF9A"),
-            successLight: Color(hex: "7AFFC4"),
-            warning: Color(hex: "FFB347"),
-            error: Color(hex: "FF6B6B"),
-            errorLight: Color(hex: "FFB3B3"),
-            textPrimary: Color(hex: "FFFFFF"),
-            textSecondary: Color(hex: "B8C5D6"),
-            textMuted: Color(hex: "6B7A8F"),
-            streak: Color(hex: "FF6B35"),
-            gold: Color(hex: "FFD700"),
-            silver: Color(hex: "C0C0C0"),
-            bronze: Color(hex: "CD7F32")
+            success: Color(hex: "26A69A"),
+            successLight: Color(hex: "80CBC4"),
+            warning: Color(hex: "FF8F00"),
+            error: Color(hex: "EF5350"),
+            errorLight: Color(hex: "FFCDD2"),
+            textPrimary: Color(hex: "ECEFF1"),      // Bright white-gray — high contrast on dark
+            textSecondary: Color(hex: "B0BEC5"),   // Readable on dark blue
+            textMuted: Color(hex: "78909C"),       // Muted but visible
+            streak: Color(hex: "FF8F00"),
+            gold: Color(hex: "FFB300"),
+            silver: Color(hex: "90A4AE"),
+            bronze: Color(hex: "8D6E63")
         )
     }
     
@@ -233,14 +233,14 @@ final class ThemeManager: ObservableObject {
 }
 
 // MARK: - Environment Key
-private struct ThemeManagerKey: @MainActor EnvironmentKey {
-    @MainActor static let defaultValue = ThemeManager.shared
+private struct ThemeManagerKey: EnvironmentKey {
+    static let defaultValue: ThemeManager? = nil
 }
 
 extension EnvironmentValues {
     @MainActor
     var themeManager: ThemeManager {
-        get { self[ThemeManagerKey.self] }
+        get { self[ThemeManagerKey.self] ?? ThemeManager.shared }
         set { self[ThemeManagerKey.self] = newValue }
     }
 }
@@ -610,23 +610,23 @@ struct ThemePreviewCard: View {
                 backgroundGradient: [Color(hex: "FFB6C1"), Color(hex: "DDA0DD")],
                 cardBackground: Color.white,
                 secondaryBackground: Color(hex: "FFE4EC"),
-                primary: Color(hex: "FF69B4"),
-                primaryDark: Color(hex: "FF1493"),
-                accent: Color(hex: "FFD700"),
-                accentLight: Color(hex: "FFFACD"),
-                syllableColors: [Color(hex: "FF6B6B"), Color(hex: "4ECDC4"), Color(hex: "FFE66D")],
-                success: Color(hex: "7ED957"),
-                successLight: Color(hex: "C5F9A8"),
-                warning: Color(hex: "FFB347"),
-                error: Color(hex: "FF6B6B"),
-                errorLight: Color(hex: "FFB3B3"),
-                textPrimary: Color(hex: "5D3A6B"),
-                textSecondary: Color(hex: "8B5A8B"),
-                textMuted: Color(hex: "C4A8C4"),
-                streak: Color(hex: "FF6B35"),
-                gold: Color(hex: "FFD700"),
-                silver: Color(hex: "C0C0C0"),
-                bronze: Color(hex: "CD7F32")
+                primary: Color(hex: "C2185B"),
+                primaryDark: Color(hex: "9E1449"),
+                accent: Color(hex: "D49400"),
+                accentLight: Color(hex: "FFF3C4"),
+                syllableColors: [Color(hex: "C62828"), Color(hex: "00897B"), Color(hex: "F9A825")],
+                success: Color(hex: "2E7D32"),
+                successLight: Color(hex: "C8E6C9"),
+                warning: Color(hex: "EF6C00"),
+                error: Color(hex: "C62828"),
+                errorLight: Color(hex: "FFCDD2"),
+                textPrimary: Color(hex: "3D2247"),
+                textSecondary: Color(hex: "5D3D6B"),
+                textMuted: Color(hex: "7D6B85"),
+                streak: Color(hex: "E65100"),
+                gold: Color(hex: "D49400"),
+                silver: Color(hex: "78909C"),
+                bronze: Color(hex: "8D6E63")
             )
         case .rainbow:
             return ThemeColors(
@@ -634,23 +634,23 @@ struct ThemePreviewCard: View {
                 backgroundGradient: [Color(hex: "FFE5E5"), Color(hex: "E3F2FD")],
                 cardBackground: Color.white,
                 secondaryBackground: Color(hex: "FFF9C4"),
-                primary: Color(hex: "FF6F61"),
-                primaryDark: Color(hex: "E54B4B"),
-                accent: Color(hex: "00C9A7"),
-                accentLight: Color(hex: "B2FFED"),
-                syllableColors: [Color(hex: "FF6B6B"), Color(hex: "FFE66D"), Color(hex: "69DB7C")],
-                success: Color(hex: "51CF66"),
-                successLight: Color(hex: "B2F2BB"),
-                warning: Color(hex: "FFC078"),
-                error: Color(hex: "FF6B6B"),
-                errorLight: Color(hex: "FFC9C9"),
-                textPrimary: Color(hex: "2D3436"),
-                textSecondary: Color(hex: "636E72"),
-                textMuted: Color(hex: "B2BEC3"),
-                streak: Color(hex: "FF6B35"),
-                gold: Color(hex: "FFD700"),
-                silver: Color(hex: "C0C0C0"),
-                bronze: Color(hex: "CD7F32")
+                primary: Color(hex: "C62828"),
+                primaryDark: Color(hex: "B71C1C"),
+                accent: Color(hex: "00897B"),
+                accentLight: Color(hex: "B2DFDB"),
+                syllableColors: [Color(hex: "C62828"), Color(hex: "F9A825"), Color(hex: "2E7D32")],
+                success: Color(hex: "2E7D32"),
+                successLight: Color(hex: "C8E6C9"),
+                warning: Color(hex: "EF6C00"),
+                error: Color(hex: "C62828"),
+                errorLight: Color(hex: "FFCDD2"),
+                textPrimary: Color(hex: "1A237E"),
+                textSecondary: Color(hex: "37474F"),
+                textMuted: Color(hex: "546E7A"),
+                streak: Color(hex: "E65100"),
+                gold: Color(hex: "F9A825"),
+                silver: Color(hex: "78909C"),
+                bronze: Color(hex: "8D6E63")
             )
         case .jungle:
             return ThemeColors(
@@ -658,47 +658,47 @@ struct ThemePreviewCard: View {
                 backgroundGradient: [Color(hex: "98FB98"), Color(hex: "8FBC8F")],
                 cardBackground: Color.white,
                 secondaryBackground: Color(hex: "D4EDDA"),
-                primary: Color(hex: "2E8B57"),
-                primaryDark: Color(hex: "228B22"),
-                accent: Color(hex: "FF8C00"),
-                accentLight: Color(hex: "FFDAB9"),
-                syllableColors: [Color(hex: "32CD32"), Color(hex: "FF8C00"), Color(hex: "FFD700")],
-                success: Color(hex: "32CD32"),
-                successLight: Color(hex: "90EE90"),
-                warning: Color(hex: "FFA500"),
-                error: Color(hex: "FF6347"),
-                errorLight: Color(hex: "FFA07A"),
-                textPrimary: Color(hex: "2F4F4F"),
-                textSecondary: Color(hex: "556B2F"),
-                textMuted: Color(hex: "8FBC8F"),
-                streak: Color(hex: "FF6B35"),
-                gold: Color(hex: "FFD700"),
-                silver: Color(hex: "C0C0C0"),
-                bronze: Color(hex: "CD7F32")
+                primary: Color(hex: "1B5E20"),
+                primaryDark: Color(hex: "0D3D0D"),
+                accent: Color(hex: "E65100"),
+                accentLight: Color(hex: "FFE0B2"),
+                syllableColors: [Color(hex: "2E7D32"), Color(hex: "E65100"), Color(hex: "F9A825")],
+                success: Color(hex: "2E7D32"),
+                successLight: Color(hex: "C8E6C9"),
+                warning: Color(hex: "EF6C00"),
+                error: Color(hex: "C62828"),
+                errorLight: Color(hex: "FFCDD2"),
+                textPrimary: Color(hex: "1B2E1B"),
+                textSecondary: Color(hex: "37474F"),
+                textMuted: Color(hex: "546E7A"),
+                streak: Color(hex: "E65100"),
+                gold: Color(hex: "F9A825"),
+                silver: Color(hex: "78909C"),
+                bronze: Color(hex: "8D6E63")
             )
         case .space:
             return ThemeColors(
                 background: Color(hex: "0A0E27"),
                 backgroundGradient: [Color(hex: "0A0E27"), Color(hex: "1A1F3A"), Color(hex: "2D1B4E")],
-                cardBackground: Color(hex: "1E2642"),
+                cardBackground: Color(hex: "1A2236"),
                 secondaryBackground: Color(hex: "162044"),
-                primary: Color(hex: "00D4FF"),
-                primaryDark: Color(hex: "00A8CC"),
-                accent: Color(hex: "FFD700"),
-                accentLight: Color(hex: "FFF8E7"),
-                syllableColors: [Color(hex: "00D4FF"), Color(hex: "FF6B9D"), Color(hex: "FFD700")],
-                success: Color(hex: "38FF9A"),
-                successLight: Color(hex: "7AFFC4"),
-                warning: Color(hex: "FFB347"),
-                error: Color(hex: "FF6B6B"),
-                errorLight: Color(hex: "FFB3B3"),
-                textPrimary: Color(hex: "FFFFFF"),
-                textSecondary: Color(hex: "B8C5D6"),
-                textMuted: Color(hex: "6B7A8F"),
-                streak: Color(hex: "FF6B35"),
-                gold: Color(hex: "FFD700"),
-                silver: Color(hex: "C0C0C0"),
-                bronze: Color(hex: "CD7F32")
+                primary: Color(hex: "00ACC1"),
+                primaryDark: Color(hex: "00838F"),
+                accent: Color(hex: "FFB300"),
+                accentLight: Color(hex: "FFF8E1"),
+                syllableColors: [Color(hex: "26C6DA"), Color(hex: "EC407A"), Color(hex: "FFB300")],
+                success: Color(hex: "26A69A"),
+                successLight: Color(hex: "80CBC4"),
+                warning: Color(hex: "FF8F00"),
+                error: Color(hex: "EF5350"),
+                errorLight: Color(hex: "FFCDD2"),
+                textPrimary: Color(hex: "ECEFF1"),
+                textSecondary: Color(hex: "B0BEC5"),
+                textMuted: Color(hex: "78909C"),
+                streak: Color(hex: "FF8F00"),
+                gold: Color(hex: "FFB300"),
+                silver: Color(hex: "90A4AE"),
+                bronze: Color(hex: "8D6E63")
             )
         }
     }

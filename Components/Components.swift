@@ -11,7 +11,7 @@ struct GlassBackButton: View {
             action()
         }) {
             Image(systemName: "chevron.left")
-                .font(AppTheme.Typography.font(size: 20, weight: .semibold))
+                .font(AppTheme.Typography.font(size: 20 * AppTheme.Icons.scale, weight: .semibold))
                 .foregroundColor(themeManager.colors.textPrimary)
                 .frame(width: DeviceLayout.scaled(44), height: DeviceLayout.scaled(44))
                 .background(.ultraThinMaterial)
@@ -53,6 +53,10 @@ struct DyslexiaToggleButton: View {
     @ObservedObject private var dyslexiaManager = DyslexiaManager.shared
     @ObservedObject private var themeManager = ThemeManager.shared
     
+    /// Colors that contrast in both light and dark themes
+    private var trackOff: Color { Color(.systemGray4) }
+    private var strokeOff: Color { Color(.systemGray3) }
+    
     var body: some View {
         Button(action: {
             AppTheme.Haptics.medium()
@@ -61,20 +65,31 @@ struct DyslexiaToggleButton: View {
             }
         }) {
             HStack(spacing: AppTheme.Spacing.sm) {
+                // "Aa" only – high contrast in any theme
                 Text("Aa")
-                    .font(AppTheme.Typography.font(size: 16, weight: .semibold))
-                    .foregroundColor(dyslexiaManager.isEnabled ? themeManager.colors.accent : themeManager.colors.textPrimary)
+                    .font(AppTheme.Typography.font(size: AppTheme.Icons.scale * 14, weight: .semibold))
+                    .foregroundColor(dyslexiaManager.isEnabled ? .white : Color.primary)
+                    .padding(.horizontal, AppTheme.Spacing.xs)
+                    .padding(.vertical, 4)
+                    .background(
+                        RoundedRectangle(cornerRadius: AppTheme.CornerRadius.small)
+                            .fill(dyslexiaManager.isEnabled ? themeManager.colors.accent : Color(.systemGray5))
+                    )
                 
-                // Switch track
-                RoundedRectangle(cornerRadius: DeviceLayout.scaled(13))
-                    .fill(dyslexiaManager.isEnabled ? themeManager.colors.accent : themeManager.colors.secondaryBackground)
-                    .frame(width: DeviceLayout.scaled(46), height: DeviceLayout.scaled(26))
+                // Switch track – visible in any theme
+                RoundedRectangle(cornerRadius: DeviceLayout.scaled(12))
+                    .fill(dyslexiaManager.isEnabled ? themeManager.colors.accent : trackOff)
+                    .frame(width: DeviceLayout.scaled(44), height: DeviceLayout.scaled(26))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: DeviceLayout.scaled(10))
+                            .stroke(dyslexiaManager.isEnabled ? themeManager.colors.accent.opacity(0.5) : strokeOff, lineWidth: 1)
+                    )
                     .overlay(
                         Circle()
                             .fill(.white)
                             .frame(width: DeviceLayout.scaled(22), height: DeviceLayout.scaled(22))
-                            .shadow(color: .black.opacity(0.2), radius: 2, x: 0, y: 1)
-                            .offset(x: dyslexiaManager.isEnabled ? DeviceLayout.scaled(24) : 0),
+                            .shadow(color: .black.opacity(0.3), radius: 1.5, x: 0, y: 1)
+                            .offset(x: dyslexiaManager.isEnabled ? DeviceLayout.scaled(22) : 0),
                         alignment: .leading
                     )
             }
@@ -82,25 +97,27 @@ struct DyslexiaToggleButton: View {
             .padding(.vertical, AppTheme.Spacing.xs)
             .background(
                 RoundedRectangle(cornerRadius: AppTheme.CornerRadius.medium)
-                    .fill(themeManager.colors.cardBackground.opacity(0.9))
+                    .fill(Color(.secondarySystemBackground))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: AppTheme.CornerRadius.medium)
+                            .stroke(Color(.separator), lineWidth: 1)
+                    )
                     .shadow(color: .black.opacity(0.06), radius: 4, x: 0, y: 2)
             )
         }
         .buttonStyle(FeedbackPlainButtonStyle())
         .accessibilityLabel(dyslexiaManager.isEnabled ? "Dyslexia font enabled" : "Dyslexia font disabled")
-        .accessibilityHint("Double tap to toggle dyslexia-friendly fonts")
+        .accessibilityHint("Double tap to toggle dyslexia-friendly fonts for the whole app")
     }
 }
 
-// MARK: - Feature Card
+// MARK: - Feature Card (horizontal, for lists)
 struct FeatureCard: View {
     let icon: String
     let title: String
     let subtitle: String
     let color: Color
     var action: () -> Void
-    
-    @State private var isPressed = false
     
     var body: some View {
         Button(action: {
@@ -114,7 +131,7 @@ struct FeatureCard: View {
                         .frame(width: DeviceLayout.scaled(56), height: DeviceLayout.scaled(56))
                     
                     Image(systemName: icon)
-                        .font(AppTheme.Typography.font(size: 24, weight: .semibold))
+                        .font(AppTheme.Typography.font(size: 26 * AppTheme.Icons.scale, weight: .semibold))
                         .foregroundColor(color)
                 }
                 
@@ -135,12 +152,71 @@ struct FeatureCard: View {
                 Spacer()
                 
                 Image(systemName: "chevron.right")
-                    .font(AppTheme.Typography.font(size: 16, weight: .semibold))
+                    .font(AppTheme.Typography.font(size: 18 * AppTheme.Icons.scale, weight: .semibold))
                     .foregroundColor(AppTheme.Colors.textMuted)
             }
             .padding(AppTheme.Spacing.md)
             .background(AppTheme.Colors.cardBackground)
             .cornerRadius(AppTheme.CornerRadius.large)
+            .cardBorder(cornerRadius: AppTheme.CornerRadius.large)
+            .shadow(
+                color: AppTheme.Shadows.medium.color,
+                radius: AppTheme.Shadows.medium.radius,
+                x: AppTheme.Shadows.medium.x,
+                y: AppTheme.Shadows.medium.y
+            )
+        }
+        .buttonStyle(ScaleButtonStyle())
+    }
+}
+
+// MARK: - Feature Grid Card (vertical layout for grid, responsive on iPhone & iPad)
+struct FeatureGridCard: View {
+    let icon: String
+    let title: String
+    let subtitle: String
+    let color: Color
+    var action: () -> Void
+    
+    var body: some View {
+        Button(action: {
+            AppTheme.Haptics.light()
+            action()
+        }) {
+            VStack(spacing: AppTheme.Spacing.sm) {
+                ZStack {
+                    Circle()
+                        .fill(color.opacity(0.2))
+                        .frame(width: DeviceLayout.scaled(DeviceLayout.isPad ? 56 : 44), height: DeviceLayout.scaled(DeviceLayout.isPad ? 56 : 44))
+                    
+                    Image(systemName: icon)
+                        .font(AppTheme.Typography.font(size: (DeviceLayout.isPad ? 28 : 20) * AppTheme.Icons.scale, weight: .semibold))
+                        .foregroundColor(color)
+                }
+                
+                VStack(spacing: 2) {
+                    Text(title)
+                        .font(AppTheme.Typography.font(size: DeviceLayout.isPad ? 20 : 15, weight: .semibold))
+                        .foregroundColor(AppTheme.Colors.textPrimary)
+                        .minimumScaleFactor(0.7)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.center)
+                    
+                    Text(subtitle)
+                        .font(AppTheme.Typography.caption(DeviceLayout.isPad ? 14 : 11))
+                        .foregroundColor(AppTheme.Colors.textSecondary)
+                        .minimumScaleFactor(0.75)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.center)
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .padding(.vertical, DeviceLayout.isPad ? AppTheme.Spacing.lg : AppTheme.Spacing.md)
+            .padding(.horizontal, DeviceLayout.isPad ? AppTheme.Spacing.md : AppTheme.Spacing.sm)
+            .frame(maxWidth: .infinity, minHeight: DeviceLayout.isPad ? 200 : 120)
+            .background(AppTheme.Colors.cardBackground)
+            .cornerRadius(AppTheme.CornerRadius.large)
+            .cardBorder(cornerRadius: AppTheme.CornerRadius.large)
             .shadow(
                 color: AppTheme.Shadows.medium.color,
                 radius: AppTheme.Shadows.medium.radius,
@@ -227,10 +303,11 @@ struct IconButton: View {
             AppTheme.Haptics.light()
             action()
         }) {
+            let iconSize = size * AppTheme.Icons.scale
             Image(systemName: icon)
-                .font(AppTheme.Typography.font(size: size, weight: .semibold))
+                .font(AppTheme.Typography.font(size: iconSize, weight: .semibold))
                 .foregroundColor(iconColor)
-                .frame(width: DeviceLayout.scaled(size * 2.2), height: DeviceLayout.scaled(size * 2.2))
+                .frame(width: DeviceLayout.scaled(iconSize * 2.2), height: DeviceLayout.scaled(iconSize * 2.2))
                 .background(
                     Circle()
                         .fill(backgroundColor)
@@ -279,7 +356,7 @@ struct StreakIndicator: View {
     var body: some View {
         HStack(spacing: AppTheme.Spacing.xs) {
             Image(systemName: streak > 0 ? "flame.fill" : "flame")
-                .font(AppTheme.Typography.font(size: 20, weight: .semibold))
+                .font(AppTheme.Typography.font(size: 24 * AppTheme.Icons.scale, weight: .semibold))
                 .foregroundColor(streak > 0 ? AppTheme.Colors.streak : AppTheme.Colors.textMuted)
             
             Text("\(streak)")
@@ -303,7 +380,7 @@ struct PointsBadge: View {
     var body: some View {
         HStack(spacing: AppTheme.Spacing.xs) {
             Image(systemName: "star.fill")
-                .font(AppTheme.Typography.font(size: 16, weight: .semibold))
+                .font(AppTheme.Typography.font(size: 20 * AppTheme.Icons.scale, weight: .semibold))
                 .foregroundColor(AppTheme.Colors.gold)
             
             Text(showPlus ? "+\(points)" : "\(points)")
@@ -580,10 +657,7 @@ struct WordCard: View {
                     RoundedRectangle(cornerRadius: AppTheme.CornerRadius.medium)
                         .fill(isSelected ? AppTheme.Colors.primary : AppTheme.Colors.cardBackground)
                 )
-                .overlay(
-                    RoundedRectangle(cornerRadius: AppTheme.CornerRadius.medium)
-                        .stroke(AppTheme.Colors.primary.opacity(0.3), lineWidth: isSelected ? 0 : 1)
-                )
+                .cardBorder(cornerRadius: AppTheme.CornerRadius.medium)
         }
         .buttonStyle(ScaleButtonStyle())
     }
@@ -599,9 +673,9 @@ struct CloseButton: View {
             action()
         }) {
             Image(systemName: "xmark")
-                .font(AppTheme.Typography.font(size: 14, weight: .bold))
+                .font(AppTheme.Typography.font(size: 18 * AppTheme.Icons.scale, weight: .bold))
                 .foregroundColor(AppTheme.Colors.textSecondary)
-                .frame(width: DeviceLayout.scaled(32), height: DeviceLayout.scaled(32))
+                .frame(width: DeviceLayout.scaled(40), height: DeviceLayout.scaled(40))
                 .background(
                     Circle()
                         .fill(AppTheme.Colors.secondaryBackground)

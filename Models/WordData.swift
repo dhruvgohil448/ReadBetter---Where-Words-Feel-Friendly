@@ -86,9 +86,8 @@ struct WordData {
     ]
     
     // MARK: - All Words
-    static var allWords: [Word] {
-        easyWords + mediumWords + hardWords
-    }
+    private static let allWordsCache = easyWords + mediumWords + hardWords
+    static var allWords: [Word] { allWordsCache }
     
     // MARK: - Helper Functions
     static func words(for difficulty: Word.Difficulty) -> [Word] {

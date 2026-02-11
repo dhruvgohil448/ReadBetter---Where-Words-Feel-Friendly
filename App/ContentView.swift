@@ -2,10 +2,10 @@ import SwiftUI
 
 // MARK: - Main Content View
 struct ContentView: View {
-    @StateObject private var progress = UserProgress.shared
+    @EnvironmentObject private var progress: UserProgress
     @ObservedObject private var themeManager = ThemeManager.shared
     @ObservedObject private var dyslexiaManager = DyslexiaManager.shared
-    @ObservedObject private var layoutMetrics = LayoutMetrics.shared
+    @EnvironmentObject private var layoutMetrics: LayoutMetrics
     
     @State private var selectedTab: Tab = .home
     @State private var pushedScreen: Tab? = nil  // When set, show full screen (no tab bar) from home
@@ -76,7 +76,7 @@ struct ContentView: View {
                 .ignoresSafeArea()
             
             if let screen = pushedScreen {
-                // Full-screen view pushed from home (no tab bar) – acts as individual screen
+                // Full-screen view pushed from home or Scan tab on iPad (no tab bar)
                 pushedScreenContent(screen)
                     .transition(AppTheme.Transition.screenPush)
             } else {
@@ -161,7 +161,13 @@ struct ContentView: View {
                     onNavigateToScreen: { tab, word in
                         withAnimation(navAnimation) {
                             wordToPractice = word
-                            pushedScreen = tab
+                            // Scan tab: show in tab view so tab bar stays visible (iPad and iPhone)
+                            if tab == .scan {
+                                selectedTab = .scan
+                                pushedScreen = nil
+                            } else {
+                                pushedScreen = tab
+                            }
                         }
                     }
                 )
@@ -195,9 +201,9 @@ struct ContentView: View {
                 }
             }
         }
-        .padding(.horizontal, AppTheme.Spacing.sm)
-        .padding(.top, DeviceLayout.isPad ? AppTheme.Spacing.sm : 4)
-        .padding(.bottom, DeviceLayout.isPad ? AppTheme.Spacing.md : 6)
+        .padding(.horizontal, AppTheme.Spacing.tabBarHorizontal)
+        .padding(.top, AppTheme.Spacing.xs)
+        .padding(.bottom, AppTheme.Spacing.sm)
         .background(
             Rectangle()
                 .fill(themeManager.colors.cardBackground)
@@ -226,16 +232,17 @@ struct TabBarButton: View {
     }
     
     private var iconSize: CGFloat {
-        DeviceLayout.isPad ? DeviceLayout.scaled(48) : 36
+        DeviceLayout.isPad ? DeviceLayout.scaled(32) : 28
     }
     
     private var iconFontSize: CGFloat {
-        DeviceLayout.isPad ? (isSelected ? 22 : 20) : (isSelected ? 18 : 16)
+        let base = DeviceLayout.isPad ? (isSelected ? 18 : 16) : (isSelected ? 16 : 14)
+        return CGFloat(base) * AppTheme.Icons.scale
     }
     
     var body: some View {
         Button(action: action) {
-            VStack(spacing: DeviceLayout.isPad ? DeviceLayout.scaled(4) : 2) {
+            VStack(spacing: DeviceLayout.isPad ? 2 : 1) {
                 // Icon with background for selected state
                 ZStack {
                     if isSelected {
@@ -252,7 +259,7 @@ struct TabBarButton: View {
                 
                 // Label
                 Text(tab.rawValue)
-                    .font(AppTheme.Typography.caption(DeviceLayout.isPad ? 11 : 10))
+                    .font(AppTheme.Typography.caption(DeviceLayout.isPad ? 10 : 9))
                     .foregroundColor(isSelected ? tabColor : themeManager.colors.textMuted)
                     .minimumScaleFactor(0.7)
                     .lineLimit(1)
@@ -268,4 +275,7 @@ struct TabBarButton: View {
 // MARK: - Preview
 #Preview {
     ContentView()
+        .environmentObject(UserProgress.shared)
+        .environmentObject(LayoutMetrics.shared)
+        .environment(\.themeManager, ThemeManager.shared)
 }

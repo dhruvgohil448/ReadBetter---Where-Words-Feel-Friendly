@@ -43,22 +43,22 @@ struct StoryData {
                 StoryPage(
                     text: "Today is a sunny day. Sam and his family go to the beach.",
                     highlightedWords: ["sunny", "day", "family", "beach"],
-                    imageName: "Image1"
+                    imageName: "BeachStoryImage1"
                 ),
                 StoryPage(
                     text: "Sam builds a big sand castle. He uses a bucket and a shovel.",
                     highlightedWords: ["builds", "sand", "castle", "bucket", "shovel"],
-                    imageName: "image2"
+                    imageName: "BeachStoryImage2"
                 ),
                 StoryPage(
                     text: "The waves are cool and fun. Sam jumps in the water and splashes around.",
                     highlightedWords: ["waves", "cool", "water", "jumps", "splashes"],
-                    imageName: "image3"
+                    imageName: "BeachStoryImage3"
                 ),
                 StoryPage(
                     text: "At the end of the day, Sam eats ice cream. What a wonderful day!",
                     highlightedWords: ["end", "day", "eats", "ice", "cream", "wonderful"],
-                    imageName: "Image4"
+                    imageName: "BeachStoryImage4"
                 )
             ],
             difficulty: .easy,
@@ -180,27 +180,27 @@ struct StoryData {
                 StoryPage(
                     text: "Maya was an extraordinary young inventor who dreamed of creating something that would help people communicate better. She worked in her laboratory every day.",
                     highlightedWords: ["extraordinary", "inventor", "dreamed", "creating", "communicate", "laboratory"],
-                    imageName: "Image 1"
+                    imageName: "InvestorStoryImage1"
                 ),
                 StoryPage(
                     text: "Her first one hundred experiments failed miserably. But Maya refused to give up. She believed that determination was more important than immediate success.",
                     highlightedWords: ["experiments", "miserably", "refused", "determination", "important", "immediate", "success"],
-                    imageName: "Image 2"
+                    imageName: "InvestorStoryImage2"
                 ),
                 StoryPage(
                     text: "One rainy afternoon, Maya accidentally discovered something incredible. By combining unexpected ingredients, she created a material that could translate any language instantly.",
                     highlightedWords: ["accidentally", "discovered", "incredible", "combining", "unexpected", "ingredients", "translate", "instantly"],
-                    imageName: "Image 3"
+                    imageName: "InvestorStoryImage3"
                 ),
                 StoryPage(
                     text: "Her invention revolutionized the way people around the world understood each other. Different cultures could finally share their stories and traditions without any barriers.",
                     highlightedWords: ["invention", "revolutionized", "understood", "cultures", "traditions", "barriers"],
-                    imageName: "Image 4"
+                    imageName: "InvestorStoryImage4"
                 ),
                 StoryPage(
                     text: "Maya received many prestigious awards for her contribution to humanity. But what made her happiest was seeing children from different countries becoming friends.",
                     highlightedWords: ["prestigious", "awards", "contribution", "humanity", "happiest", "countries", "becoming"],
-                    imageName: "Image 5"
+                    imageName: "InvestorStoryImage5"
                 )
             ],
             difficulty: .hard,
@@ -211,8 +211,16 @@ struct StoryData {
     // MARK: - Helper Functions
     static let storiesPerLevel = 2
     
+    private static let easyStoriesCache = stories.filter { $0.difficulty == .easy }
+    private static let mediumStoriesCache = stories.filter { $0.difficulty == .medium }
+    private static let hardStoriesCache = stories.filter { $0.difficulty == .hard }
+    
     static func stories(for difficulty: Word.Difficulty) -> [Story] {
-        stories.filter { $0.difficulty == difficulty }
+        switch difficulty {
+        case .easy: return easyStoriesCache
+        case .medium: return mediumStoriesCache
+        case .hard: return hardStoriesCache
+        }
     }
     
     /// Returns at most 2 stories per difficulty level
@@ -220,15 +228,7 @@ struct StoryData {
         Array(stories(for: difficulty).prefix(storiesPerLevel))
     }
     
-    static var easyStories: [Story] {
-        stories(for: .easy)
-    }
-    
-    static var mediumStories: [Story] {
-        stories(for: .medium)
-    }
-    
-    static var hardStories: [Story] {
-        stories(for: .hard)
-    }
+    static var easyStories: [Story] { easyStoriesCache }
+    static var mediumStories: [Story] { mediumStoriesCache }
+    static var hardStories: [Story] { hardStoriesCache }
 }

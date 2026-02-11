@@ -21,14 +21,14 @@ struct HomeView: View {
                     .ignoresSafeArea()
                 
                 ScrollView {
-                    VStack(spacing: AppTheme.Spacing.lg) {
+                    VStack(spacing: AppTheme.Spacing.xl) {
                         welcomeHeader
                         statsRow
                         wordOfTheDayCard
                         featuresSection
                         tipsSection
                     }
-                    .padding(.horizontal, AppTheme.Spacing.md)
+                    .padding(.horizontal, AppTheme.Spacing.contentHorizontal)
                     .padding(.bottom, AppTheme.Spacing.xxl)
                 }
                 .scrollContentBackground(.hidden)
@@ -47,25 +47,35 @@ struct HomeView: View {
         }
     }
     
+    /// Min height for greeting + title block so layout doesn’t shift when toggling dyslexia (always reserve space for 2-line title).
+    private var welcomeTitleBlockMinHeight: CGFloat {
+        let greetingLine: CGFloat = 26
+        let titleTwoLines: CGFloat = 54
+        return greetingLine + AppTheme.Spacing.xs + titleTwoLines
+    }
+    
     // MARK: - Welcome Header
     private var welcomeHeader: some View {
         VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
-            // Row 1: Greeting + title (full width)
+            // Row 1: Greeting + title (fixed-height block so dyslexia toggle doesn’t move content)
             VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
                 Text(greeting)
-                    .font(AppTheme.Typography.body())
+                    .font(AppTheme.Typography.body(dyslexiaManager.isEnabled ? 22 : 20))
                     .foregroundColor(themeManager.colors.textSecondary)
+                    .lineLimit(1)
                 
                 Text("Ready to Read!")
-                    .font(AppTheme.Typography.title())
+                    .font(AppTheme.Typography.title(dyslexiaManager.isEnabled ? 34 : 40))
                     .foregroundColor(themeManager.colors.textPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
                     .lineLimit(2)
-                    .minimumScaleFactor(0.85)
+                    .minimumScaleFactor(dyslexiaManager.isEnabled ? 0.75 : 0.85)
+                    .fixedSize(horizontal: false, vertical: true)
             }
+            .frame(minHeight: welcomeTitleBlockMinHeight)
+            .frame(maxWidth: .infinity, alignment: .leading)
             
-            // Row 2: Buttons
-            HStack {
+            // Row 2: Streak left; dyslexia toggle + settings grouped on the right
+            HStack(spacing: DeviceLayout.isPad ? AppTheme.Spacing.md : AppTheme.Spacing.sm) {
                 Button(action: {
                     AppTheme.Haptics.light()
                     if let onNavigate = onNavigateToScreen {
@@ -79,26 +89,28 @@ struct HomeView: View {
                 .buttonStyle(FeedbackPlainButtonStyle())
                 .accessibilityLabel("View progress")
                 
-                Spacer()
+                Spacer(minLength: AppTheme.Spacing.sm)
                 
-                DyslexiaToggleButton()
-                
-                Button(action: {
-                    AppTheme.Haptics.light()
-                    showSettings = true
-                }) {
-                    Image(systemName: "gearshape.fill")
-                        .font(AppTheme.Typography.font(size: 20, weight: .medium))
-                        .foregroundColor(themeManager.colors.textSecondary)
-                        .padding(AppTheme.Spacing.sm)
-                        .background(
-                            Circle()
-                                .fill(themeManager.colors.cardBackground.opacity(0.8))
-                        )
+                HStack(spacing: AppTheme.Spacing.sm) {
+                    DyslexiaToggleButton()
+                    Button(action: {
+                        AppTheme.Haptics.light()
+                        showSettings = true
+                    }) {
+                        Image(systemName: "gearshape.fill")
+                            .font(AppTheme.Typography.font(size: 24 * AppTheme.Icons.scale, weight: .medium))
+                            .foregroundColor(themeManager.colors.textSecondary)
+                            .padding(DeviceLayout.isPad ? AppTheme.Spacing.sm : AppTheme.Spacing.xs)
+                            .background(
+                                Circle()
+                                    .fill(themeManager.colors.cardBackground.opacity(0.8))
+                            )
+                            .frame(minWidth: DeviceLayout.scaled(44), minHeight: DeviceLayout.scaled(44))
+                    }
                 }
             }
         }
-        .padding(.top, AppTheme.Spacing.md)
+        .padding(.top, DeviceLayout.isPad ? AppTheme.Spacing.lg : AppTheme.Spacing.md)
     }
     
     // MARK: - Stats Row
@@ -141,6 +153,14 @@ struct HomeView: View {
     // MARK: - Word of the Day Card
     private var wordOfTheDayCard: some View {
         let word = WordData.wordOfTheDay
+        let navigateToPractice = {
+            AppTheme.Haptics.medium()
+            if let onNavigate = onNavigateToScreen {
+                onNavigate(.practice, word)
+            } else {
+                selectedTab = .practice
+            }
+        }
         
         return VStack(spacing: AppTheme.Spacing.md) {
             HStack {
@@ -174,19 +194,10 @@ struct HomeView: View {
                         }
                     }
                 }
-                .contentShape(Rectangle())
-                .onTapGesture {
-                    AppTheme.Haptics.medium()
-                    if let onNavigate = onNavigateToScreen {
-                        onNavigate(.practice, word)
-                    } else {
-                        selectedTab = .practice
-                    }
-                }
                 
                 Spacer()
                 
-                // Play button
+                // Play button (consumes tap so it doesn't trigger card navigation)
                 IconButton(
                     icon: "speaker.wave.2.fill",
                     size: 24,
@@ -196,18 +207,15 @@ struct HomeView: View {
                 }
             }
             
-            Button(action: {
-                AppTheme.Haptics.medium()
-                if let onNavigate = onNavigateToScreen {
-                    onNavigate(.practice, word)
-                } else {
-                    selectedTab = .practice
-                }
-            }) {
+            Button(action: navigateToPractice) {
                 Text("Practice Now")
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(AccentButtonStyle())
+        }
+        .contentShape(Rectangle())
+        .onTapGesture {
+            navigateToPractice()
         }
         .padding(AppTheme.Spacing.lg)
         .background(
@@ -220,10 +228,7 @@ struct HomeView: View {
                     )
                 )
         )
-        .overlay(
-            RoundedRectangle(cornerRadius: AppTheme.CornerRadius.large)
-                .stroke(AppTheme.Colors.gold.opacity(0.3), lineWidth: 1)
-        )
+        .cardBorder(cornerRadius: AppTheme.CornerRadius.large)
         .shadow(
             color: AppTheme.Shadows.medium.color,
             radius: AppTheme.Shadows.medium.radius,
@@ -234,74 +239,93 @@ struct HomeView: View {
         .offset(y: animateCards ? 0 : 20)
     }
     
-    // MARK: - Features Section
+    // MARK: - Features Section (2 cols iPhone, 2x2 grid on iPad with larger cards)
+    private func featuresGridColumns(width: CGFloat) -> [GridItem] {
+        let spacing = AppTheme.Spacing.md
+        return Array(repeating: GridItem(.flexible(), spacing: spacing), count: 2)
+    }
+    
     private var featuresSection: some View {
-        VStack(spacing: AppTheme.Spacing.md) {
-            FeatureCard(
-                icon: "textformat.abc",
-                title: "Word Practice",
-                subtitle: "Learn words with syllables",
-                color: AppTheme.Colors.primary
-            ) {
-                if let onNavigate = onNavigateToScreen {
-                    onNavigate(.practice, nil)
-                } else {
-                    selectedTab = .practice
+        GeometryReader { geometry in
+            let columns = featuresGridColumns(width: geometry.size.width)
+            LazyVGrid(columns: columns, spacing: AppTheme.Spacing.lg) {
+                FeatureGridCard(
+                    icon: "text.book.closed.fill",
+                    title: "Word Practice",
+                    subtitle: "Learn words with syllables",
+                    color: AppTheme.Colors.primary
+                ) {
+                    if let onNavigate = onNavigateToScreen {
+                        onNavigate(.practice, nil)
+                    } else {
+                        selectedTab = .practice
+                    }
                 }
-            }
-            .opacity(animateCards ? 1 : 0)
-            .offset(y: animateCards ? 0 : 20)
-            
-            FeatureCard(
-                icon: "book.fill",
-                title: "Stories",
-                subtitle: "Read interactive stories",
-                color: AppTheme.Colors.accent
-            ) {
-                if let onNavigate = onNavigateToScreen {
-                    onNavigate(.stories, nil)
-                } else {
-                    selectedTab = .stories
+                .opacity(animateCards ? 1 : 0)
+                .offset(y: animateCards ? 0 : 20)
+                
+                FeatureGridCard(
+                    icon: "books.vertical.fill",
+                    title: "Stories",
+                    subtitle: "Read interactive stories",
+                    color: AppTheme.Colors.accent
+                ) {
+                    if let onNavigate = onNavigateToScreen {
+                        onNavigate(.stories, nil)
+                    } else {
+                        selectedTab = .stories
+                    }
                 }
-            }
-            .opacity(animateCards ? 1 : 0)
-            .offset(y: animateCards ? 0 : 20)
-            
-            FeatureCard(
-                icon: "camera.fill",
-                title: "Scan & Learn",
-                subtitle: "Practice words from books",
-                color: AppTheme.Colors.success
-            ) {
-                if let onNavigate = onNavigateToScreen {
-                    onNavigate(.scan, nil)
-                } else {
-                    selectedTab = .scan
+                .opacity(animateCards ? 1 : 0)
+                .offset(y: animateCards ? 0 : 20)
+                
+                FeatureGridCard(
+                    icon: "viewfinder",
+                    title: "Scan & Learn",
+                    subtitle: "Practice words from books",
+                    color: AppTheme.Colors.success
+                ) {
+                    if let onNavigate = onNavigateToScreen {
+                        onNavigate(.scan, nil)
+                    } else {
+                        selectedTab = .scan
+                    }
                 }
-            }
-            .opacity(animateCards ? 1 : 0)
-            .offset(y: animateCards ? 0 : 20)
-            
-            FeatureCard(
-                icon: "chart.bar.fill",
-                title: "My Progress",
-                subtitle: "View badges and stats",
-                color: AppTheme.Colors.warning
-            ) {
-                if let onNavigate = onNavigateToScreen {
-                    onNavigate(.progress, nil)
-                } else {
-                    selectedTab = .progress
+                .opacity(animateCards ? 1 : 0)
+                .offset(y: animateCards ? 0 : 20)
+                
+                FeatureGridCard(
+                    icon: "trophy.fill",
+                    title: "My Progress",
+                    subtitle: "View badges and stats",
+                    color: AppTheme.Colors.warning
+                ) {
+                    if let onNavigate = onNavigateToScreen {
+                        onNavigate(.progress, nil)
+                    } else {
+                        selectedTab = .progress
+                    }
                 }
+                .opacity(animateCards ? 1 : 0)
+                .offset(y: animateCards ? 0 : 20)
             }
-            .opacity(animateCards ? 1 : 0)
-            .offset(y: animateCards ? 0 : 20)
         }
+        .frame(height: gridSectionHeight)
+    }
+    
+    /// Height for the 4-card grid: 2 rows on phone, 2 rows on iPad (2x2) with larger cards.
+    /// Increased when dyslexia font is on since OpenDyslexic needs more vertical space.
+    private var gridSectionHeight: CGFloat {
+        let cardMinHeight: CGFloat = DeviceLayout.isPad ? 200 : 130
+        let spacing = AppTheme.Spacing.md
+        let base = (cardMinHeight * 2) + spacing + (DeviceLayout.isPad ? AppTheme.Spacing.md : 0)
+        let dyslexiaBonus: CGFloat = dyslexiaManager.isEnabled ? (DeviceLayout.isPad ? 120 : 80) : 0
+        return base + dyslexiaBonus
     }
     
     // MARK: - Tips Section
     private var tipsSection: some View {
-        VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
+        VStack(alignment: .leading, spacing: AppTheme.Spacing.xl) {
             Text("Reading Tips")
                 .font(AppTheme.Typography.heading(18))
                 .foregroundColor(themeManager.colors.textPrimary)
@@ -315,7 +339,10 @@ struct HomeView: View {
             .padding(AppTheme.Spacing.md)
             .background(themeManager.colors.cardBackground.opacity(0.9))
             .cornerRadius(AppTheme.CornerRadius.large)
+            .cardBorder(cornerRadius: AppTheme.CornerRadius.large)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, DeviceLayout.isPad ? AppTheme.Spacing.lg : 0)
         .id(dyslexiaManager.isEnabled)
         .opacity(animateCards ? 1 : 0)
     }
@@ -349,17 +376,17 @@ struct MiniStatCard: View {
     var body: some View {
         let content = VStack(spacing: AppTheme.Spacing.xs) {
             Image(systemName: icon)
-                .font(AppTheme.Typography.font(size: 16, weight: .regular))
+                .font(AppTheme.Typography.font(size: 22 * AppTheme.Icons.scale, weight: .regular))
                 .foregroundColor(color)
             
             Text(value)
-                .font(AppTheme.Typography.heading(18))
+                .font(AppTheme.Typography.heading(24))
                 .foregroundColor(themeManager.colors.textPrimary)
                 .minimumScaleFactor(0.7)
                 .lineLimit(1)
             
             Text(label)
-                .font(AppTheme.Typography.caption(11))
+                .font(AppTheme.Typography.caption(14))
                 .foregroundColor(themeManager.colors.textSecondary)
                 .minimumScaleFactor(0.7)
                 .lineLimit(1)
@@ -368,6 +395,7 @@ struct MiniStatCard: View {
         .padding(AppTheme.Spacing.sm)
         .background(themeManager.colors.cardBackground.opacity(0.9))
         .cornerRadius(AppTheme.CornerRadius.medium)
+        .cardBorder(cornerRadius: AppTheme.CornerRadius.medium)
         .shadow(
             color: AppTheme.Shadows.small.color,
             radius: AppTheme.Shadows.small.radius,
