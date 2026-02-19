@@ -67,12 +67,30 @@ struct AccessibilityAction {
 }
 
 // MARK: - Dynamic Type Support
+private func _scaledFontSize(for style: Font.TextStyle) -> CGFloat {
+    switch style {
+    case .largeTitle: return 34
+    case .title: return 28
+    case .title2: return 22
+    case .title3: return 20
+    case .headline: return 17
+    case .body: return 17
+    case .callout: return 16
+    case .subheadline: return 15
+    case .footnote: return 13
+    case .caption: return 12
+    case .caption2: return 11
+    @unknown default: return 17
+    }
+}
+
 extension View {
     
-    /// Scales content based on Dynamic Type size
-    @ViewBuilder
+    /// Scales content based on Dynamic Type size; respects dyslexia font toggle
     func scaledFont(_ style: Font.TextStyle = .body) -> some View {
-        self.font(.system(style, design: .rounded))
+        let size = _scaledFontSize(for: style)
+        let weight: Font.Weight = (style == .headline || style == .title || style == .title2 || style == .title3) ? .semibold : .regular
+        return self.font(AppTheme.Typography.font(size: size, weight: weight))
     }
     
     /// Provides alternative layout for larger text sizes

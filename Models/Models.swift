@@ -31,45 +31,6 @@ struct Word: Identifiable, Codable, Equatable {
     }
 }
 
-// MARK: - Story Model
-struct Story: Identifiable, Codable {
-    let id: UUID
-    let title: String
-    let subtitle: String
-    let icon: String
-    let content: [StoryPage]
-    let difficulty: Word.Difficulty
-    let practiceWords: [String]
-    
-    init(id: UUID = UUID(), title: String, subtitle: String, icon: String, content: [StoryPage], difficulty: Word.Difficulty, practiceWords: [String]) {
-        self.id = id
-        self.title = title
-        self.subtitle = subtitle
-        self.icon = icon
-        self.content = content
-        self.difficulty = difficulty
-        self.practiceWords = practiceWords
-    }
-    
-    var pageCount: Int {
-        content.count
-    }
-}
-
-struct StoryPage: Identifiable, Codable {
-    let id: UUID
-    let text: String
-    let highlightedWords: [String]
-    let imageName: String?
-    
-    init(id: UUID = UUID(), text: String, highlightedWords: [String] = [], imageName: String? = nil) {
-        self.id = id
-        self.text = text
-        self.highlightedWords = highlightedWords
-        self.imageName = imageName
-    }
-}
-
 // MARK: - Badge Model
 struct Badge: Identifiable, Codable, Equatable {
     let id: String
@@ -84,10 +45,8 @@ struct Badge: Identifiable, Codable, Equatable {
         case wordsRead(count: Int)
         case streak(days: Int)
         case points(total: Int)
-        case storiesCompleted(count: Int)
         case perfectPronunciation(count: Int)
         case firstWord
-        case firstStory
         case firstScan
         
         var description: String {
@@ -98,14 +57,10 @@ struct Badge: Identifiable, Codable, Equatable {
                 return "Maintain a \(days)-day streak"
             case .points(let total):
                 return "Earn \(total) points"
-            case .storiesCompleted(let count):
-                return "Complete \(count) stories"
             case .perfectPronunciation(let count):
                 return "Get \(count) perfect pronunciations"
             case .firstWord:
                 return "Read your first word"
-            case .firstStory:
-                return "Complete your first story"
             case .firstScan:
                 return "Scan your first page"
             }
@@ -114,7 +69,6 @@ struct Badge: Identifiable, Codable, Equatable {
     
     static let allBadges: [Badge] = [
         Badge(id: "first_word", name: "First Steps", description: "You read your first word!", icon: "star.fill", requirement: .firstWord, isUnlocked: false),
-        Badge(id: "first_story", name: "Story Time", description: "You completed your first story!", icon: "book.fill", requirement: .firstStory, isUnlocked: false),
         Badge(id: "first_scan", name: "Explorer", description: "You scanned your first page!", icon: "camera.fill", requirement: .firstScan, isUnlocked: false),
         Badge(id: "words_10", name: "Word Collector", description: "You've read 10 words!", icon: "text.word.spacing", requirement: .wordsRead(count: 10), isUnlocked: false),
         Badge(id: "words_50", name: "Word Master", description: "You've read 50 words!", icon: "textformat.abc", requirement: .wordsRead(count: 50), isUnlocked: false),
@@ -123,9 +77,9 @@ struct Badge: Identifiable, Codable, Equatable {
         Badge(id: "streak_7", name: "Week Warrior", description: "7-day reading streak!", icon: "flame.circle.fill", requirement: .streak(days: 7), isUnlocked: false),
         Badge(id: "points_100", name: "Rising Star", description: "You've earned 100 points!", icon: "star.circle.fill", requirement: .points(total: 100), isUnlocked: false),
         Badge(id: "points_500", name: "Superstar", description: "You've earned 500 points!", icon: "sparkles", requirement: .points(total: 500), isUnlocked: false),
-        Badge(id: "stories_3", name: "Story Explorer", description: "You've completed 3 stories!", icon: "books.vertical.fill", requirement: .storiesCompleted(count: 3), isUnlocked: false),
         Badge(id: "perfect_5", name: "Perfect Voice", description: "5 perfect pronunciations!", icon: "mic.badge.plus", requirement: .perfectPronunciation(count: 5), isUnlocked: false),
         Badge(id: "perfect_20", name: "Pronunciation Pro", description: "20 perfect pronunciations!", icon: "waveform.badge.plus", requirement: .perfectPronunciation(count: 20), isUnlocked: false),
+        Badge(id: "streak_14", name: "Two Week Champion", description: "14-day reading streak!", icon: "crown.fill", requirement: .streak(days: 14), isUnlocked: false),
     ]
 }
 
@@ -137,11 +91,12 @@ class UserProgress: ObservableObject {
     @AppStorage("totalPoints") var totalPoints: Int = 0
     @AppStorage("currentStreak") var currentStreak: Int = 0
     @AppStorage("wordsRead") var wordsRead: Int = 0
-    @AppStorage("storiesCompleted") var storiesCompleted: Int = 0
     @AppStorage("perfectPronunciations") var perfectPronunciations: Int = 0
     @AppStorage("scansCompleted") var scansCompleted: Int = 0
     @AppStorage("lastReadDate") var lastReadDateString: String = ""
     @AppStorage("unlockedBadgeIds") var unlockedBadgeIdsString: String = ""
+    
+    private static let dateFormatter = ISO8601DateFormatter()
     
     @Published var showingBadgeUnlock: Badge? = nil
     @Published var showingPointsAnimation: Int = 0
@@ -176,11 +131,11 @@ class UserProgress: ObservableObject {
     var lastReadDate: Date? {
         get {
             guard !lastReadDateString.isEmpty else { return nil }
-            return ISO8601DateFormatter().date(from: lastReadDateString)
+            return Self.dateFormatter.date(from: lastReadDateString)
         }
         set {
             if let date = newValue {
-                lastReadDateString = ISO8601DateFormatter().string(from: date)
+                lastReadDateString = Self.dateFormatter.string(from: date)
             } else {
                 lastReadDateString = ""
             }
@@ -244,8 +199,9 @@ class UserProgress: ObservableObject {
         totalPoints += earnedPoints
         showingPointsAnimation = earnedPoints
         
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-            self.showingPointsAnimation = 0
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(2))
+            showingPointsAnimation = 0
         }
         
         checkBadges()
@@ -260,11 +216,6 @@ class UserProgress: ObservableObject {
             perfectPronunciations += 1
         }
         
-        checkBadges()
-    }
-    
-    func recordStoryCompleted() {
-        storiesCompleted += 1
         checkBadges()
     }
     
@@ -285,8 +236,6 @@ class UserProgress: ObservableObject {
             switch badge.requirement {
             case .firstWord:
                 shouldUnlock = wordsRead >= 1
-            case .firstStory:
-                shouldUnlock = storiesCompleted >= 1
             case .firstScan:
                 shouldUnlock = scansCompleted >= 1
             case .wordsRead(let count):
@@ -295,8 +244,6 @@ class UserProgress: ObservableObject {
                 shouldUnlock = currentStreak >= days
             case .points(let total):
                 shouldUnlock = totalPoints >= total
-            case .storiesCompleted(let count):
-                shouldUnlock = storiesCompleted >= count
             case .perfectPronunciation(let count):
                 shouldUnlock = perfectPronunciations >= count
             }
@@ -315,10 +262,7 @@ class UserProgress: ObservableObject {
         var unlockedBadge = badge
         unlockedBadge.isUnlocked = true
         unlockedBadge.unlockedDate = Date()
-        
-        DispatchQueue.main.async {
-            self.showingBadgeUnlock = unlockedBadge
-        }
+        showingBadgeUnlock = unlockedBadge
     }
     
     // MARK: - Reset (for testing)
@@ -326,7 +270,6 @@ class UserProgress: ObservableObject {
         totalPoints = 0
         currentStreak = 0
         wordsRead = 0
-        storiesCompleted = 0
         perfectPronunciations = 0
         scansCompleted = 0
         lastReadDateString = ""
@@ -374,11 +317,10 @@ class ReadingSession: ObservableObject {
     func recordAttempt(successful: Bool) -> PracticeResult? {
         guard let currentWord = currentWord else { return nil }
         currentAttempts += 1
-        
+
         if successful || currentAttempts >= maxAttempts {
             let wasFirstTry = successful && currentAttempts == 1
             let points = successful ? 10 : 5
-            
             let result = PracticeResult(
                 word: currentWord,
                 attempts: currentAttempts,
@@ -386,30 +328,21 @@ class ReadingSession: ObservableObject {
                 wasFirstTry: wasFirstTry,
                 pointsEarned: points
             )
-            
-            if successful {
-                wordsCompleted.append(currentWord)
-            }
             sessionPoints += points
             lastResult = result
             isShowingResult = true
-            
             return result
         }
-        
         return nil
     }
     
     func nextWord(from words: [Word]) {
-        let remainingWords = words.filter { word in
-            !wordsCompleted.contains(where: { $0.id == word.id })
-        }
-        
-        if let nextWord = remainingWords.first {
-            startWord(nextWord)
-        } else {
+        let completedIds = Set(wordsCompleted.map(\.id))
+        guard let nextWord = words.first(where: { !completedIds.contains($0.id) }) else {
             currentWord = nil
+            return
         }
+        startWord(nextWord)
     }
     
     func reset() {

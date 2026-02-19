@@ -26,7 +26,7 @@ struct ReadBetterApp: App {
     
     // MARK: - Configure Appearance
     private func configureAppearance() {
-        let colors = ThemeManager.shared.colors
+        let colors = themeManager.colors
         
         // Navigation bar - hidden globally, use custom < back button only
         let navigationBarAppearance = UINavigationBarAppearance()
@@ -44,12 +44,6 @@ struct ReadBetterApp: App {
         tabBarAppearance.backgroundColor = UIColor(colors.cardBackground)
         
         UITabBar.appearance().standardAppearance = tabBarAppearance
-        if #available(iOS 15.0, *) {
-            UITabBar.appearance().scrollEdgeAppearance = tabBarAppearance
-        }
-        
-        // Page control appearance (for stories)
-        UIPageControl.appearance().currentPageIndicatorTintColor = UIColor(colors.primary)
-        UIPageControl.appearance().pageIndicatorTintColor = UIColor(colors.textMuted)
+        UITabBar.appearance().scrollEdgeAppearance = tabBarAppearance
     }
 }

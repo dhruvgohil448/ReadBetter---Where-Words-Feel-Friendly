@@ -86,9 +86,8 @@ struct WordData {
     ]
     
     // MARK: - All Words
-    static var allWords: [Word] {
-        easyWords + mediumWords + hardWords
-    }
+    private static let allWordsCache = easyWords + mediumWords + hardWords
+    static var allWords: [Word] { allWordsCache }
     
     // MARK: - Helper Functions
     static func words(for difficulty: Word.Difficulty) -> [Word] {
@@ -103,10 +102,8 @@ struct WordData {
     }
     
     static func randomWord(difficulty: Word.Difficulty? = nil) -> Word {
-        if let difficulty = difficulty {
-            return words(for: difficulty).randomElement() ?? easyWords[0]
-        }
-        return allWords.randomElement() ?? easyWords[0]
+        let source = difficulty.map { words(for: $0) } ?? allWords
+        return source.randomElement() ?? easyWords[0]
     }
     
     static func randomWords(count: Int, difficulty: Word.Difficulty? = nil) -> [Word] {

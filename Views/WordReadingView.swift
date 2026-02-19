@@ -1,4 +1,7 @@
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
 
 // MARK: - Word Reading View
 struct WordReadingView: View {
@@ -13,6 +16,13 @@ struct WordReadingView: View {
     @ObservedObject private var speechService = SpeechService.shared
     @ObservedObject private var speechRecognition = SpeechRecognitionService.shared
     @ObservedObject private var layoutMetrics = LayoutMetrics.shared
+    @ObservedObject private var dyslexiaManager = DyslexiaManager.shared
+    
+    /// On iPhone, shift content slightly left so trailing elements (points, word, turtle button) aren’t cut off and layout feels centered.
+    private var wordPracticeContentOffset: CGFloat {
+        guard !DeviceLayout.isPad else { return 0 }
+        return dyslexiaManager.isEnabled ? -14 : -12
+    }
     
     @State private var words: [Word] = []
     @State private var showSyllables = false
@@ -29,90 +39,58 @@ struct WordReadingView: View {
     @State private var showBreathScreen = true
     
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     
     /// Use ScrollView when: iPhone landscape (wider fonts can overflow in landscape)
     private var useScrollView: Bool {
         !DeviceLayout.isPad && layoutMetrics.isLandscape
     }
-    
+
+    @ViewBuilder
+    private func scrollIfNeeded<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        if useScrollView {
+            ScrollView(.vertical, showsIndicators: false) {
+                content().padding(.vertical, AppTheme.Spacing.md)
+            }
+        } else {
+            content()
+        }
+    }
+
     var body: some View {
         ZStack {
             if showBreathScreen {
-                DeepBreathView {
-                    showBreathScreen = false
-                }
-            } else if !showBackButton {
+                DeepBreathView { showBreathScreen = false }
+            } else {
                 ThemedBackground(showDecorations: true)
                     .ignoresSafeArea()
             }
-            
+
             if !showBreathScreen, let currentWord = session.currentWord {
                 let mainContent = VStack(spacing: 0) {
-                    // Header
                     headerView
-                    
-                    if useScrollView {
-                        Spacer(minLength: AppTheme.Spacing.md)
-                    } else {
-                        Spacer()
-                    }
-                    
-                    // Main Word Display
-                    wordDisplaySection(word: currentWord)
-                        .frame(maxWidth: .infinity)
-                    
-                    if useScrollView {
-                        Spacer(minLength: AppTheme.Spacing.md)
-                    } else {
-                        Spacer()
-                    }
-                    
-                    // Action Buttons
-                    actionButtonsSection(word: currentWord)
-                        .frame(maxWidth: .infinity)
-                    
-                    Spacer()
-                        .frame(height: AppTheme.Spacing.xxl)
+                    if useScrollView { Spacer(minLength: AppTheme.Spacing.md) } else { Spacer() }
+                    wordDisplaySection(word: currentWord).frame(maxWidth: .infinity)
+                    if useScrollView { Spacer(minLength: AppTheme.Spacing.md) } else { Spacer() }
+                    actionButtonsSection(word: currentWord).frame(maxWidth: .infinity)
+                    Spacer().frame(height: AppTheme.Spacing.xxl)
                 }
                 .frame(maxWidth: .infinity, alignment: .center)
-                
-                Group {
-                    if useScrollView {
-                        ScrollView(.vertical, showsIndicators: false) {
-                            mainContent
-                                .padding(.vertical, AppTheme.Spacing.md)
-                        }
-                    } else {
-                        mainContent
-                    }
-                }
+                scrollIfNeeded { mainContent }
+                .offset(x: wordPracticeContentOffset)
             } else if !showBreathScreen && showCompletionView {
-                let content = VStack(spacing: 0) {
+                VStack(spacing: 0) {
                     headerView
-                    if useScrollView {
-                        ScrollView(.vertical, showsIndicators: false) {
-                            completionView
-                                .padding(.vertical, AppTheme.Spacing.md)
-                        }
-                    } else {
-                        completionView
-                    }
+                    scrollIfNeeded { completionView }
                 }
-                content
+                .offset(x: wordPracticeContentOffset)
             } else if !showBreathScreen {
-                let content = VStack(spacing: 0) {
+                VStack(spacing: 0) {
                     headerView
-                    if useScrollView {
-                        ScrollView(.vertical, showsIndicators: false) {
-                            difficultySelectionView
-                                .padding(.vertical, AppTheme.Spacing.md)
-                        }
-                    } else {
-                        difficultySelectionView
-                    }
+                    scrollIfNeeded { difficultySelectionView }
                 }
-                content
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             
             // Points Animation
@@ -142,6 +120,13 @@ struct WordReadingView: View {
         }
         .alert("Recording Error", isPresented: $showRecordingError) {
             Button("OK", role: .cancel) { }
+            Button("Open Settings") {
+                #if canImport(UIKit)
+                if let url = URL(string: UIApplication.openSettingsURLString) {
+                    openURL(url)
+                }
+                #endif
+            }
         } message: {
             Text(speechRecognition.errorMessage ?? "Couldn't hear you. Try again.")
         }
@@ -200,7 +185,7 @@ struct WordReadingView: View {
                 PointsBadge(points: session.sessionPoints)
             }
         }
-        .padding(.horizontal, AppTheme.Spacing.md)
+        .padding(.horizontal, AppTheme.Spacing.contentHorizontal)
         .padding(.top, AppTheme.Spacing.md)
     }
     
@@ -214,7 +199,7 @@ struct WordReadingView: View {
                 .animation(.none, value: showSyllables)
                 .animation(.none, value: speechRecognition.isRecording)
             
-            // Word or Syllables Display
+            // Word or Syllables Display (explicitly centered)
             if showSyllables {
                 syllablesView(word: word)
             } else {
@@ -231,8 +216,8 @@ struct WordReadingView: View {
             // Difficulty badge
             DifficultyBadge(level: difficultyLevel(for: word.difficulty))
         }
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, AppTheme.Spacing.md)
+        .frame(maxWidth: .infinity, alignment: .center)
+        .padding(.horizontal, AppTheme.Spacing.contentHorizontal)
     }
     
     private var instructionText: String {
@@ -269,12 +254,13 @@ struct WordReadingView: View {
             RoundedRectangle(cornerRadius: AppTheme.CornerRadius.medium)
                 .fill(AppTheme.Colors.cardBackground.opacity(0.9))
         )
+        .cardBorder(cornerRadius: AppTheme.CornerRadius.medium)
     }
     
     private var recordingIndicatorView: some View {
         HStack(spacing: AppTheme.Spacing.sm) {
             Image(systemName: "waveform")
-                .font(AppTheme.Typography.font(size: 20, weight: .medium))
+                .font(AppTheme.Typography.font(size: 24 * AppTheme.Icons.scale, weight: .medium))
                 .foregroundColor(AppTheme.Colors.accent)
             Text("Listening...")
                 .font(AppTheme.Typography.body())
@@ -292,7 +278,7 @@ struct WordReadingView: View {
             }
         }) {
             Text(word.text)
-                .font(AppTheme.Typography.wordDisplay(56))
+                .font(AppTheme.Typography.wordDisplay(72))
                 .tracking(AppTheme.Spacing.letterSpacingLarge)
                 .foregroundColor(AppTheme.Colors.textPrimary)
                 .minimumScaleFactor(0.5)
@@ -309,10 +295,12 @@ struct WordReadingView: View {
                             y: AppTheme.Shadows.large.y
                         )
                 )
+                .cardBorder(cornerRadius: AppTheme.CornerRadius.extraLarge)
                 .scaleEffect(animateWord ? 1.0 : 0.9)
                 .opacity(animateWord ? 1.0 : 0.0)
         }
         .buttonStyle(ScaleButtonStyle())
+        .frame(maxWidth: .infinity)
         .id(word.id)
         .onAppear {
             withAnimation(reduceMotion ? nil : AppTheme.Animation.bouncy.delay(0.1)) {
@@ -336,12 +324,10 @@ struct WordReadingView: View {
                     speechService.speak(syllable, rate: 0.35)
                     
                     // Reset highlight after a delay
-                    Task { @MainActor in
-                        try? await Task.sleep(nanoseconds: 800_000_000)
-                        if highlightedSyllableIndex == index {
-                            highlightedSyllableIndex = nil
-                        }
-                    }
+                Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(800))
+                    if highlightedSyllableIndex == index { highlightedSyllableIndex = nil }
+                }
                 }
                 .transition(.scale.combined(with: .opacity))
             }
@@ -358,10 +344,15 @@ struct WordReadingView: View {
     
     // MARK: - Idle Action Buttons
     private func idleActionButtons(word: Word) -> some View {
-        let actionRow = HStack(spacing: AppTheme.Spacing.lg) {
+        let isCompactDyslexia = !DeviceLayout.isPad && dyslexiaManager.isEnabled
+        let iconSize: CGFloat = {
+            if isCompactDyslexia { return 22 }
+            return DeviceLayout.isPad ? 28 : 24
+        }()
+        let actionRow = HStack(spacing: DeviceLayout.isPad ? AppTheme.Spacing.lg : (isCompactDyslexia ? AppTheme.Spacing.sm : AppTheme.Spacing.md)) {
                 IconButton(
                     icon: "speaker.wave.2.fill",
-                    size: 28,
+                    size: iconSize,
                     backgroundColor: AppTheme.Colors.primary
                 ) {
                     speechService.speak(word.text, rate: 0.4)
@@ -370,24 +361,27 @@ struct WordReadingView: View {
                 
                 IconButton(
                     icon: speechRecognition.isRecording ? "stop.fill" : "mic.fill",
-                    size: 28,
+                    size: iconSize,
                     backgroundColor: AppTheme.Colors.accent
                 ) {
                     handleRecordTap(word: word)
                 }
+                .disabled(speechRecognition.isMicAccessDenied)
+                .opacity(speechRecognition.isMicAccessDenied ? 0.6 : 1)
                 .accessibilityLabel(speechRecognition.isRecording ? "Stop recording" : "Record your pronunciation")
+                .accessibilityHint(micButtonAccessibilityHint)
                 
                 Button(action: { nextWord() }) {
                     HStack(spacing: AppTheme.Spacing.sm) {
                         Image(systemName: "arrow.right")
-                            .font(AppTheme.Typography.font(size: 20, weight: .semibold))
+                            .font(AppTheme.Typography.font(size: (isCompactDyslexia ? 24 : 26) * AppTheme.Icons.scale, weight: .semibold))
                         Text("Next")
-                            .font(AppTheme.Typography.caption(14))
+                            .font(AppTheme.Typography.caption(16))
                             .lineLimit(1)
                             .fixedSize(horizontal: true, vertical: false)
                     }
                     .foregroundColor(pronunciationResult?.isAccepted == true ? .white : .white.opacity(0.6))
-                    .padding(.horizontal, AppTheme.Spacing.lg)
+                    .padding(.horizontal, AppTheme.Spacing.contentHorizontalLarge)
                     .padding(.vertical, AppTheme.Spacing.md)
                     .background(
                         RoundedRectangle(cornerRadius: AppTheme.CornerRadius.medium)
@@ -400,7 +394,7 @@ struct WordReadingView: View {
                 
                 IconButton(
                     icon: "tortoise.fill",
-                    size: 28,
+                    size: iconSize,
                     backgroundColor: AppTheme.Colors.primaryDark
                 ) {
                     speakSlowly(word: word)
@@ -420,13 +414,29 @@ struct WordReadingView: View {
                         showSyllables = false
                     }
                 }) {
-                    Text("Hide Syllables")
-                        .font(AppTheme.Typography.caption())
-                        .foregroundColor(AppTheme.Colors.textSecondary)
+                    HStack(spacing: AppTheme.Spacing.sm) {
+                        Image(systemName: "eye.slash.fill")
+                            .font(AppTheme.Typography.font(size: isCompactDyslexia ? 12 : 14, weight: .medium))
+                        Text("Hide Syllables")
+                            .font(AppTheme.Typography.body(isCompactDyslexia ? 14 : 16))
+                    }
+                    .foregroundColor(AppTheme.Colors.textPrimary)
+                    .padding(.horizontal, isCompactDyslexia ? AppTheme.Spacing.md : AppTheme.Spacing.lg)
+                    .padding(.vertical, AppTheme.Spacing.sm)
+                    .background(
+                        Capsule()
+                            .fill(AppTheme.Colors.cardBackground.opacity(0.9))
+                    )
+                    .overlay(
+                        Capsule()
+                            .stroke(AppTheme.Colors.textMuted.opacity(0.3), lineWidth: 1)
+                    )
                 }
+                .buttonStyle(ScaleButtonStyle())
+                .padding(.top, AppTheme.Spacing.md)
             }
         }
-        .padding(.horizontal, AppTheme.Spacing.md)
+        .padding(.horizontal, AppTheme.Spacing.contentHorizontal)
     }
     
     // MARK: - Difficulty Selection View
@@ -476,7 +486,8 @@ struct WordReadingView: View {
             
             Spacer()
         }
-        .padding(.horizontal, AppTheme.Spacing.md)
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, AppTheme.Spacing.contentHorizontal)
     }
     
     // MARK: - Difficulty Card
@@ -493,7 +504,7 @@ struct WordReadingView: View {
                         .frame(width: DeviceLayout.scaled(56), height: DeviceLayout.scaled(56))
                     
                     Image(systemName: icon)
-                        .font(AppTheme.Typography.font(size: 24, weight: .semibold))
+                        .font(AppTheme.Typography.font(size: 26 * AppTheme.Icons.scale, weight: .semibold))
                         .foregroundColor(color)
                 }
                 
@@ -510,12 +521,13 @@ struct WordReadingView: View {
                 Spacer()
                 
                 Image(systemName: "chevron.right")
-                    .font(AppTheme.Typography.font(size: 16, weight: .semibold))
+                    .font(AppTheme.Typography.font(size: 20 * AppTheme.Icons.scale, weight: .semibold))
                     .foregroundColor(AppTheme.Colors.textMuted)
             }
             .padding(AppTheme.Spacing.md)
             .background(AppTheme.Colors.cardBackground)
             .cornerRadius(AppTheme.CornerRadius.large)
+            .cardBorder(cornerRadius: AppTheme.CornerRadius.large)
             .shadow(
                 color: AppTheme.Shadows.medium.color,
                 radius: AppTheme.Shadows.medium.radius,
@@ -564,17 +576,23 @@ struct WordReadingView: View {
                 .buttonStyle(PrimaryButtonStyle())
                 
                 Button(action: {
-                    dismiss()
+                    AppTheme.Haptics.light()
+                    if let onBack = onBack {
+                        onBack()
+                    } else {
+                        dismiss()
+                    }
                 }) {
                     Text("Done")
                         .font(AppTheme.Typography.body())
                         .foregroundColor(AppTheme.Colors.textSecondary)
                 }
+                .buttonStyle(.plain)
             }
-            .padding(.horizontal, AppTheme.Spacing.md)
+            .padding(.horizontal, AppTheme.Spacing.contentHorizontal)
             .padding(.bottom, AppTheme.Spacing.xl)
         }
-        .padding(.horizontal, AppTheme.Spacing.md)
+        .padding(.horizontal, AppTheme.Spacing.contentHorizontal)
     }
     
     // MARK: - Stat Item
@@ -621,10 +639,27 @@ struct WordReadingView: View {
         speechService.speakSyllables(word.syllables, delayBetween: 0.4)
     }
     
+    private var micButtonAccessibilityHint: String {
+        switch speechRecognition.authorizationStatus {
+        case .authorized:
+            return ""
+        case .notDetermined:
+            return "Tap to allow microphone and speech recognition."
+        case .denied, .restricted:
+            return "Speech recognition is denied. Open Settings to enable."
+        @unknown default:
+            return ""
+        }
+    }
+    
+    /// Mic button: start recording or stop and get transcription.
+    /// Flow: 1) requestAuthorization 2) startRecordingWithAutoStop 3) stopRecordingManually if user taps Stop.
     private func handleRecordTap(word: Word) {
         if speechRecognition.isRecording {
+            AppTheme.Haptics.light()
             speechRecognition.stopRecordingManually()
         } else {
+            AppTheme.Haptics.light()
             Task { await handleRecordingStart(word: word) }
         }
     }
@@ -635,10 +670,11 @@ struct WordReadingView: View {
             showPermissionAlert = true
             return
         }
+        speechRecognition.errorMessage = nil
         speechService.stopSpeaking()
-        try? await Task.sleep(nanoseconds: 500_000_000) // 0.5 seconds for audio system to settle
+        try? await Task.sleep(for: .milliseconds(500))
         do {
-            try speechRecognition.startRecordingWithAutoStop { transcribed in
+            try await speechRecognition.startRecordingWithAutoStop { transcribed in
                 processTranscription(transcribed, for: word)
             }
         } catch {
@@ -653,7 +689,9 @@ struct WordReadingView: View {
     private func processTranscription(_ transcribed: String, for word: Word) {
         let trimmed = transcribed.trimmingCharacters(in: .whitespaces)
         if trimmed.isEmpty {
-            speechRecognition.errorMessage = "Couldn't hear you. Try again."
+            if speechRecognition.errorMessage == nil {
+                speechRecognition.errorMessage = "Couldn't hear you. Try again."
+            }
             showRecordingError = true
             return
         }
@@ -667,11 +705,11 @@ struct WordReadingView: View {
                 earnedPoints = practiceResult.pointsEarned
                 withAnimation { showPointsPopup = true }
                 Task { @MainActor in
-                    try? await Task.sleep(nanoseconds: 1_000_000_000)
+                    try? await Task.sleep(for: .seconds(1))
                     showPointsPopup = false
                 }
                 Task { @MainActor in
-                    try? await Task.sleep(nanoseconds: 1_500_000_000)
+                    try? await Task.sleep(for: .seconds(1.5))
                     skipWord()
                 }
             }
@@ -701,11 +739,7 @@ struct WordReadingView: View {
     }
     
     private func difficultyLevel(for difficulty: Word.Difficulty) -> DifficultyBadge.Level {
-        switch difficulty {
-        case .easy: return .easy
-        case .medium: return .medium
-        case .hard: return .hard
-        }
+        DifficultyBadge.Level(rawValue: difficulty.displayName) ?? .easy
     }
 }
 

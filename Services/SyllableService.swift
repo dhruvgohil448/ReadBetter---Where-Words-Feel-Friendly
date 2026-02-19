@@ -40,12 +40,12 @@ final class SyllableService: Sendable {
     }
     
     // MARK: - Pre-defined Syllables
+    private static let wordLookup: [String: [String]] = {
+        Dictionary(uniqueKeysWithValues: WordData.allWords.map { ($0.text.lowercased(), $0.syllables) })
+    }()
+    
     private func getPredefinedSyllables(_ word: String) -> [String]? {
-        // Check in our word data first
-        if let wordModel = WordData.allWords.first(where: { $0.text.lowercased() == word }) {
-            return wordModel.syllables
-        }
-        return nil
+        Self.wordLookup[word]
     }
     
     // MARK: - Algorithmic Syllabification
@@ -148,12 +148,7 @@ final class SyllableService: Sendable {
     
     // MARK: - Helper Methods
     private func hasVowel(_ string: String) -> Bool {
-        for char in string.lowercased() {
-            if vowels.contains(char) {
-                return true
-            }
-        }
-        return false
+        string.lowercased().contains(where: vowels.contains)
     }
     
     private func postProcess(_ syllables: [String]) -> [String] {
@@ -187,9 +182,7 @@ final class SyllableService: Sendable {
     }
     
     // MARK: - Count Syllables
-    func countSyllables(_ word: String) -> Int {
-        return syllabify(word).count
-    }
+    func countSyllables(_ word: String) -> Int { syllabify(word).count }
     
     // MARK: - Create Word Model
     func createWord(from text: String, difficulty: Word.Difficulty = .easy) -> Word {
@@ -202,9 +195,7 @@ final class SyllableService: Sendable {
     }
     
     // MARK: - Batch Processing
-    func syllabifyMany(_ words: [String]) -> [[String]] {
-        return words.map { syllabify($0) }
-    }
+    func syllabifyMany(_ words: [String]) -> [[String]] { words.map { syllabify($0) } }
 }
 
 // MARK: - String Extension for Syllables

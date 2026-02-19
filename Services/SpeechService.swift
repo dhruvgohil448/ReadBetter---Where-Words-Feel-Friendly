@@ -71,64 +71,37 @@ final class SpeechService: NSObject, ObservableObject, AVSpeechSynthesizerDelega
         synthesizer.delegate = self
     }
     
-    // MARK: - Speak Text
-    func speak(_ text: String, rate: Float = 0.45, pitch: Float = 1.0, volume: Float = 1.0) {
-        // Configure audio session for playback
-        audioManager.configureForPlayback()
-        
-        // Stop any current speech
-        if synthesizer.isSpeaking {
-            synthesizer.stopSpeaking(at: .immediate)
-        }
-        
+    private func makeUtterance(_ text: String, rate: Float, pitch: Float, volume: Float, preDelay: Float = 0.1, postDelay: Float = 0.1) -> AVSpeechUtterance {
         let utterance = AVSpeechUtterance(string: text)
         utterance.rate = rate
         utterance.pitchMultiplier = pitch
         utterance.volume = volume
-        
-        // Try to get the best available voice
+        utterance.preUtteranceDelay = TimeInterval(preDelay)
+        utterance.postUtteranceDelay = TimeInterval(postDelay)
         if let voice = AVSpeechSynthesisVoice(language: "en-US") {
             utterance.voice = voice
         }
-        
-        // Add slight pauses for better comprehension
-        utterance.preUtteranceDelay = 0.1
-        utterance.postUtteranceDelay = 0.1
-        
-        synthesizer.speak(utterance)
+        return utterance
     }
-    
+
+    // MARK: - Speak Text
+    func speak(_ text: String, rate: Float = 0.45, pitch: Float = 1.0, volume: Float = 1.0) {
+        audioManager.configureForPlayback()
+        if synthesizer.isSpeaking { synthesizer.stopSpeaking(at: .immediate) }
+        synthesizer.speak(makeUtterance(text, rate: rate, pitch: pitch, volume: volume))
+    }
+
     // MARK: - Speak with Completion Handler
     func speakWithCompletion(_ text: String, rate: Float = 0.45, pitch: Float = 1.0, volume: Float = 1.0, completion: @escaping () -> Void) {
-        // Store completion handler to be called when speech finishes
         speechCompletionHandler = completion
         speak(text, rate: rate, pitch: pitch, volume: volume)
     }
-    
+
     // MARK: - Speak and Wait (Async)
     func speakAndWait(_ text: String, rate: Float = 0.45, pitch: Float = 1.0, volume: Float = 1.0) async {
-        // Configure audio session for playback
         audioManager.configureForPlayback()
-        
-        // Stop any current speech
-        if synthesizer.isSpeaking {
-            synthesizer.stopSpeaking(at: .immediate)
-        }
-        
-        let utterance = AVSpeechUtterance(string: text)
-        utterance.rate = rate
-        utterance.pitchMultiplier = pitch
-        utterance.volume = volume
-        
-        // Try to get the best available voice
-        if let voice = AVSpeechSynthesisVoice(language: "en-US") {
-            utterance.voice = voice
-        }
-        
-        // Add slight pauses for better comprehension
-        utterance.preUtteranceDelay = 0.05
-        utterance.postUtteranceDelay = 0.05
-        
+        if synthesizer.isSpeaking { synthesizer.stopSpeaking(at: .immediate) }
+        let utterance = makeUtterance(text, rate: rate, pitch: pitch, volume: volume, preDelay: 0.05, postDelay: 0.05)
         await withCheckedContinuation { continuation in
             self.speechContinuation = continuation
             self.synthesizer.speak(utterance)

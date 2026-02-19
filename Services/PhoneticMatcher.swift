@@ -39,46 +39,30 @@ final class PhoneticMatcher: @unchecked Sendable {
     
     // MARK: - Normalize Text
     private func normalize(_ text: String) -> String {
-        return text
-            .lowercased()
+        text.lowercased()
             .trimmingCharacters(in: .whitespacesAndNewlines)
             .replacingOccurrences(of: "[^a-z]", with: "", options: .regularExpression)
     }
     
-    // MARK: - Levenshtein Distance
+    // MARK: - Levenshtein Distance (O(n) space using two rows)
     private func levenshteinDistance(_ s1: String, _ s2: String) -> Int {
-        let s1Array = Array(s1)
-        let s2Array = Array(s2)
-        let m = s1Array.count
-        let n = s2Array.count
-        
+        let a = Array(s1)
+        let b = Array(s2)
+        let m = a.count
+        let n = b.count
         if m == 0 { return n }
         if n == 0 { return m }
-        
-        var matrix = [[Int]](repeating: [Int](repeating: 0, count: n + 1), count: m + 1)
-        
-        for i in 0...m {
-            matrix[i][0] = i
-        }
-        for j in 0...n {
-            matrix[0][j] = j
-        }
-        
+
+        var prev = [Int](0...n)
         for i in 1...m {
+            var curr = [i]
             for j in 1...n {
-                if s1Array[i - 1] == s2Array[j - 1] {
-                    matrix[i][j] = matrix[i - 1][j - 1]
-                } else {
-                    matrix[i][j] = min(
-                        matrix[i - 1][j] + 1,      // deletion
-                        matrix[i][j - 1] + 1,      // insertion
-                        matrix[i - 1][j - 1] + 1   // substitution
-                    )
-                }
+                let cost = a[i - 1] == b[j - 1] ? 0 : 1
+                curr.append(min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost))
             }
+            prev = curr
         }
-        
-        return matrix[m][n]
+        return prev[n]
     }
     
     // MARK: - Levenshtein Similarity (0.0 to 1.0)
@@ -103,38 +87,31 @@ final class PhoneticMatcher: @unchecked Sendable {
     }
     
     // MARK: - Simple Phonetic Encoding (Soundex-like)
+    private static let phonemeGroups: [Character: Character] = [
+        "b": "1", "f": "1", "p": "1", "v": "1",
+        "c": "2", "g": "2", "j": "2", "k": "2", "q": "2", "s": "2", "x": "2", "z": "2",
+        "d": "3", "t": "3",
+        "l": "4",
+        "m": "5", "n": "5",
+        "r": "6"
+    ]
+    
     private func toPhonetic(_ text: String) -> String {
         let chars = Array(text.lowercased())
         guard !chars.isEmpty else { return "" }
         
         var result = String(chars[0])
-        
-        // Phonetic groupings (similar sounds get same code)
-        let phonemeGroups: [Character: Character] = [
-            "b": "1", "f": "1", "p": "1", "v": "1",
-            "c": "2", "g": "2", "j": "2", "k": "2", "q": "2", "s": "2", "x": "2", "z": "2",
-            "d": "3", "t": "3",
-            "l": "4",
-            "m": "5", "n": "5",
-            "r": "6"
-        ]
-        
-        var lastCode: Character? = nil
+        var lastCode: Character?
         
         for i in 1..<chars.count {
             let char = chars[i]
-            
-            // Skip vowels and certain consonants
-            if let code = phonemeGroups[char] {
-                if code != lastCode {
-                    result.append(code)
-                    lastCode = code
-                }
+            if let code = Self.phonemeGroups[char], code != lastCode {
+                result.append(code)
+                lastCode = code
             } else {
                 lastCode = nil
             }
         }
-        
         return result
     }
     
@@ -191,9 +168,7 @@ struct MatchResult {
     let isPerfect: Bool
     let feedback: String
     
-    var similarityPercentage: Int {
-        return Int(similarity * 100)
-    }
+    var similarityPercentage: Int { Int(similarity * 100) }
     
     var emoji: String {
         if isPerfect {

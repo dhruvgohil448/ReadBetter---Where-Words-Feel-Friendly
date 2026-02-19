@@ -39,7 +39,8 @@ final class LayoutMetrics: ObservableObject {
         
         let newScale: CGFloat
         if isPad {
-            newScale = isLandscape ? 1.2 : 1.25
+            // Larger scale on iPad for dyslexia accessibility: clearer, more readable words and buttons
+            newScale = isLandscape ? 1.4 : 1.5
         } else {
             newScale = 1.0
         }
@@ -190,6 +191,30 @@ struct AppTheme {
         static var lg: CGFloat { 24 * DeviceLayout.scale }
         static var xl: CGFloat { 32 * DeviceLayout.scale }
         static var xxl: CGFloat { 48 * DeviceLayout.scale }
+        
+        /// Horizontal padding for main content - increased on iPhone when dyslexia font is on (OpenDyslexic is wider, prevents trailing cut-off)
+        static var contentHorizontal: CGFloat {
+            if !DeviceLayout.isPad && dyslexiaManager.isEnabled {
+                return lg
+            }
+            return md
+        }
+        
+        /// Horizontal padding for tab bar - slightly more on iPhone when dyslexia font is on so labels don't get cut
+        static var tabBarHorizontal: CGFloat {
+            if !DeviceLayout.isPad && dyslexiaManager.isEnabled {
+                return md
+            }
+            return DeviceLayout.isPad ? md : sm
+        }
+        
+        /// Horizontal padding for content-heavy screens (stories, reading) - extra space when dyslexia font is on
+        static var contentHorizontalLarge: CGFloat {
+            if !DeviceLayout.isPad && dyslexiaManager.isEnabled {
+                return xl
+            }
+            return lg
+        }
     }
     
     // MARK: - Corner Radius (uses scaleForLayout to avoid @MainActor linker issues)
@@ -212,6 +237,12 @@ struct AppTheme {
         static var large: (color: Color, radius: CGFloat, x: CGFloat, y: CGFloat) {
             (Color.black.opacity(0.12), 16 * LayoutMetrics.scaleForLayout, 0, 8 * LayoutMetrics.scaleForLayout)
         }
+    }
+    
+    // MARK: - Icons (larger symbols app-wide for visibility)
+    struct Icons {
+        /// Multiplier for SF Symbol and icon font sizes so they are clearly visible
+        static let scale: CGFloat = 1.3
     }
     
     // MARK: - Animation
@@ -273,6 +304,17 @@ struct AppTheme {
     }
 }
 
+// MARK: - Card Border (consistent with Word of the Day)
+extension View {
+    /// Gold border overlay for cards, sections, and buttons. Use same corner radius as the view’s background.
+    func cardBorder(cornerRadius: CGFloat) -> some View {
+        overlay(
+            RoundedRectangle(cornerRadius: cornerRadius)
+                .stroke(AppTheme.Colors.gold.opacity(0.3), lineWidth: 1)
+        )
+    }
+}
+
 // MARK: - View Modifiers
 struct CardStyle: ViewModifier {
     var padding: CGFloat = AppTheme.Spacing.md
@@ -283,6 +325,7 @@ struct CardStyle: ViewModifier {
             .padding(padding)
             .background(themeManager.colors.cardBackground)
             .cornerRadius(AppTheme.CornerRadius.large)
+            .cardBorder(cornerRadius: AppTheme.CornerRadius.large)
             .shadow(
                 color: AppTheme.Shadows.medium.color,
                 radius: AppTheme.Shadows.medium.radius,
@@ -306,6 +349,7 @@ struct PrimaryButtonStyle: ButtonStyle {
                 RoundedRectangle(cornerRadius: AppTheme.CornerRadius.medium)
                     .fill(isEnabled ? themeManager.colors.primary : themeManager.colors.textMuted)
             )
+            .cardBorder(cornerRadius: AppTheme.CornerRadius.medium)
             .scaleEffect(configuration.isPressed ? 0.96 : 1.0)
             .animation(AppTheme.Animation.quick, value: configuration.isPressed)
     }
@@ -324,6 +368,7 @@ struct SecondaryButtonStyle: ButtonStyle {
                 RoundedRectangle(cornerRadius: AppTheme.CornerRadius.medium)
                     .stroke(themeManager.colors.primary, lineWidth: 2)
             )
+            .cardBorder(cornerRadius: AppTheme.CornerRadius.medium)
             .scaleEffect(configuration.isPressed ? 0.96 : 1.0)
             .animation(AppTheme.Animation.quick, value: configuration.isPressed)
     }
@@ -331,6 +376,7 @@ struct SecondaryButtonStyle: ButtonStyle {
 
 struct AccentButtonStyle: ButtonStyle {
     @ObservedObject var themeManager = ThemeManager.shared
+    @ObservedObject private var dyslexiaManager = DyslexiaManager.shared
     
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -342,6 +388,7 @@ struct AccentButtonStyle: ButtonStyle {
                 RoundedRectangle(cornerRadius: AppTheme.CornerRadius.medium)
                     .fill(themeManager.colors.accent)
             )
+            .cardBorder(cornerRadius: AppTheme.CornerRadius.medium)
             .scaleEffect(configuration.isPressed ? 0.96 : 1.0)
             .animation(AppTheme.Animation.quick, value: configuration.isPressed)
     }

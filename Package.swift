@@ -21,7 +21,7 @@ let package = Package(
             displayVersion: "1.0",
             bundleVersion: "1",
             appIcon: .asset("AppIcon"),
-            accentColor: .asset("AccentColor"),
+            accentColor: .presetColor(.green),
             supportedDeviceFamilies: [
                 .pad,
                 .phone
@@ -41,8 +41,11 @@ let package = Package(
             name: "AppModule",
             path: ".",
             sources: ["App", "Components", "Models", "Services", "Theme", "Utilities", "Views"],
-            resources: [.process("Resources"), .process("Assets.xcassets")]
+            resources: [
+                .process("Resources"),
+                .process("Assets.xcassets")
+            ]
         )
     ],
-    swiftLanguageVersions: [.version("6")]
+    swiftLanguageModes: [.version("6")]
 )

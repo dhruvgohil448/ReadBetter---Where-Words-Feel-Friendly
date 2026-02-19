@@ -6,6 +6,8 @@ import Vision
 struct ScannerView: View {
     var showBackButton: Bool = false
     var onBack: (() -> Void)? = nil
+    /// When set, practice is shown via this callback (e.g. pushed in parent) so layout matches the main practice screen.
+    var onPracticeWord: ((Word) -> Void)? = nil
     
     @StateObject private var progress = UserProgress.shared
     @ObservedObject private var speechService = SpeechService.shared
@@ -35,7 +37,7 @@ struct ScannerView: View {
                     scannedWordsView
                 }
             }
-            .padding(.horizontal, AppTheme.Spacing.md)
+            .padding(.horizontal, AppTheme.Spacing.contentHorizontal)
         }
         .overlay(alignment: .topLeading) {
             if showBackButton {
@@ -46,12 +48,12 @@ struct ScannerView: View {
                         dismiss()
                     }
                 }
-                .padding(.top, AppTheme.Spacing.sm)
-                .padding(.leading, AppTheme.Spacing.sm)
+                .padding(.top, DeviceLayout.isPad ? AppTheme.Spacing.md : AppTheme.Spacing.sm)
+                .padding(.leading, AppTheme.Spacing.md)
             }
         }
         .toolbar(.hidden, for: .navigationBar)
-        .sheet(isPresented: $showScanner) {
+        .fullScreenCover(isPresented: $showScanner) {
             DocumentScannerView { result in
                 handleScanResult(result)
             }
@@ -144,70 +146,89 @@ struct ScannerView: View {
                         .foregroundColor(AppTheme.Colors.error)
                 }
             }
-            .padding(.horizontal, AppTheme.Spacing.lg)
+            .padding(.horizontal, AppTheme.Spacing.contentHorizontalLarge)
             
-            // Words grid
-            ScrollView {
-                LazyVGrid(columns: [
-                    GridItem(.adaptive(minimum: 100), spacing: AppTheme.Spacing.sm)
-                ], spacing: AppTheme.Spacing.sm) {
+            // Words: list on iPad (full visibility), grid on iPhone
+            if DeviceLayout.isPad {
+                List {
                     ForEach(scannedWords, id: \.self) { word in
-                        ScannedWordCard(word: word, onHear: {
+                        ScannedWordListRow(word: word, onHear: {
                             speechService.speak(word, rate: 0.4)
                         }, onPractice: {
                             let practiceWord = SyllableService.shared.createWord(from: word, difficulty: difficultyForWord(word))
-                            wordToPractice = practiceWord
+                            startPractice(with: practiceWord)
                         })
+                        .listRowInsets(EdgeInsets(top: AppTheme.Spacing.sm, leading: AppTheme.Spacing.contentHorizontalLarge, bottom: AppTheme.Spacing.sm, trailing: AppTheme.Spacing.contentHorizontalLarge))
+                        .listRowBackground(AppTheme.Colors.cardBackground)
+                        .listRowSeparator(.visible)
                     }
                 }
-                .padding(.horizontal, AppTheme.Spacing.lg)
+                .listStyle(.plain)
+                .scrollContentBackground(.hidden)
+            } else {
+                ScrollView {
+                    LazyVGrid(columns: [
+                        GridItem(.adaptive(minimum: 100), spacing: AppTheme.Spacing.sm)
+                    ], spacing: AppTheme.Spacing.sm) {
+                        ForEach(scannedWords, id: \.self) { word in
+                            ScannedWordCard(word: word, onHear: {
+                                speechService.speak(word, rate: 0.4)
+                            }, onPractice: {
+                                let practiceWord = SyllableService.shared.createWord(from: word, difficulty: difficultyForWord(word))
+                                startPractice(with: practiceWord)
+                            })
+                        }
+                    }
+                    .padding(.horizontal, AppTheme.Spacing.contentHorizontalLarge)
+                }
             }
             
             // Action buttons
             HStack(spacing: AppTheme.Spacing.md) {
-                Button(action: {
-                    AppTheme.Haptics.medium()
-                    showScanner = true
-                }) {
-                    HStack {
-                        Image(systemName: "plus")
-                        Text("Scan More")
-                    }
-                    .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(SecondaryButtonStyle())
-                
-                Button(action: {
-                    AppTheme.Haptics.medium()
-                    practiceRandomWord()
-                }) {
-                    HStack {
-                        Image(systemName: "mic.fill")
-                        Text("Practice Random")
-                    }
-                    .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(PrimaryButtonStyle())
+                scanMoreButtonView
+                practiceRandomButtonView
             }
-            .padding(.horizontal, AppTheme.Spacing.lg)
+            .padding(.horizontal, AppTheme.Spacing.contentHorizontalLarge)
             .padding(.bottom, AppTheme.Spacing.xl)
         }
+    }
+    
+    @ViewBuilder
+    private var scanMoreButtonView: some View {
+        Button(action: {
+            AppTheme.Haptics.medium()
+            showScanner = true
+        }) {
+            HStack {
+                Image(systemName: "plus")
+                Text("Scan More")
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(SecondaryButtonStyle())
+    }
+    
+    @ViewBuilder
+    private var practiceRandomButtonView: some View {
+        Button(action: {
+            AppTheme.Haptics.medium()
+            practiceRandomWord()
+        }) {
+            HStack {
+                Image(systemName: "mic.fill")
+                Text("Practice Random")
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(PrimaryButtonStyle())
     }
     
     // MARK: - Methods
     private func handleScanResult(_ result: Result<[String], Error>) {
         switch result {
         case .success(let words):
-            // Filter and process words
             let processedWords = words
-                .filter { word in
-                    // Filter for reasonable word lengths
-                    word.count >= 3 && word.count <= 20
-                }
-                .filter { word in
-                    // Filter out numbers and special characters
-                    word.allSatisfy { $0.isLetter }
-                }
+                .filter { $0.count >= 3 && $0.count <= 20 && $0.allSatisfy(\.isLetter) }
                 .map { $0.lowercased() }
             
             // Remove duplicates and add to list
@@ -231,7 +252,7 @@ struct ScannerView: View {
     private func practiceRandomWord() {
         if let randomWord = scannedWords.randomElement() {
             let practiceWord = SyllableService.shared.createWord(from: randomWord, difficulty: difficultyForWord(randomWord))
-            wordToPractice = practiceWord
+            startPractice(with: practiceWord)
         }
     }
     
@@ -243,9 +264,18 @@ struct ScannerView: View {
         default: return .hard
         }
     }
+    
+    /// Start practice with this word. Uses onPracticeWord when provided (same layout as main practice screen); otherwise presents via fullScreenCover.
+    private func startPractice(with practiceWord: Word) {
+        if let onPracticeWord = onPracticeWord {
+            onPracticeWord(practiceWord)
+        } else {
+            wordToPractice = practiceWord
+        }
+    }
 }
 
-// MARK: - Scanned Word Card
+// MARK: - Scanned Word Card (iPhone grid)
 struct ScannedWordCard: View {
     let word: String
     var onHear: () -> Void
@@ -264,7 +294,7 @@ struct ScannedWordCard: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
                     .frame(maxWidth: .infinity)
-                    .padding(.horizontal, AppTheme.Spacing.md)
+                    .padding(.horizontal, AppTheme.Spacing.contentHorizontal)
                     .padding(.vertical, AppTheme.Spacing.sm)
             }
             .buttonStyle(ScaleButtonStyle())
@@ -288,12 +318,59 @@ struct ScannedWordCard: View {
         .padding(AppTheme.Spacing.sm)
         .background(AppTheme.Colors.cardBackground)
         .cornerRadius(AppTheme.CornerRadius.medium)
+        .cardBorder(cornerRadius: AppTheme.CornerRadius.medium)
         .shadow(
             color: AppTheme.Shadows.small.color,
             radius: AppTheme.Shadows.small.radius,
             x: AppTheme.Shadows.small.x,
             y: AppTheme.Shadows.small.y
         )
+    }
+}
+
+// MARK: - Scanned Word List Row (iPad list – full word visibility)
+struct ScannedWordListRow: View {
+    let word: String
+    var onHear: () -> Void
+    var onPractice: () -> Void
+    
+    var body: some View {
+        HStack(spacing: AppTheme.Spacing.md) {
+            Text(word)
+                .font(AppTheme.Typography.body(DeviceLayout.isPad ? 18 : 16))
+                .tracking(AppTheme.Spacing.letterSpacingSmall)
+                .foregroundColor(AppTheme.Colors.textPrimary)
+                .lineLimit(2)
+                .minimumScaleFactor(0.85)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            
+            HStack(spacing: AppTheme.Spacing.sm) {
+                Button(action: {
+                    AppTheme.Haptics.light()
+                    onHear()
+                }) {
+                    Image(systemName: "speaker.wave.2.fill")
+                        .font(AppTheme.Typography.font(size: DeviceLayout.isPad ? 18 : 16, weight: .medium))
+                        .foregroundColor(AppTheme.Colors.primary)
+                }
+                .buttonStyle(ScaleButtonStyle())
+                
+                Button(action: {
+                    AppTheme.Haptics.medium()
+                    onPractice()
+                }) {
+                    HStack(spacing: AppTheme.Spacing.xs) {
+                        Image(systemName: "mic.fill")
+                        Text("Practice")
+                            .font(AppTheme.Typography.caption(DeviceLayout.isPad ? 13 : 11))
+                    }
+                    .foregroundColor(AppTheme.Colors.accent)
+                }
+                .buttonStyle(ScaleButtonStyle())
+            }
+        }
+        .padding(.vertical, AppTheme.Spacing.sm)
+        .contentShape(Rectangle())
     }
 }
 
