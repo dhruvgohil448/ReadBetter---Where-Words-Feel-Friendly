@@ -26,7 +26,7 @@ struct ReadBetterApp: App {
     
     // MARK: - Configure Appearance
     private func configureAppearance() {
-        let colors = themeManager.colors
+        let colors = ThemeManager.shared.colors
         
         // Navigation bar - hidden globally, use custom < back button only
         let navigationBarAppearance = UINavigationBarAppearance()
